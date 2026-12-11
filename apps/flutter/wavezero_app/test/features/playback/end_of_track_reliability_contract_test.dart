@@ -30,15 +30,19 @@ void main() {
   });
 
   test('auto advance only consumes its dedupe guard when a route can run', () {
-    final app = File('lib/app/wavezero_app.dart').readAsStringSync();
+    final app = File('lib/app/wavezero_app.dart')
+        .readAsStringSync()
+        .replaceAll('\r\n', '\n');
     final start = app.indexOf('Future<void> _maybeAutoAdvance');
     final end = app.indexOf('void _recordSmartDownloadSkip', start);
     expect(start, greaterThanOrEqualTo(0));
     expect(end, greaterThan(start));
     final autoAdvance = app.substring(start, end);
 
-    final triggerGate = autoAdvance.indexOf('if (!trigger.shouldAdvance) return;');
-    final repeatBranch = autoAdvance.indexOf('if (_repeatMode == WzRepeatMode.one)');
+    final triggerGate =
+        autoAdvance.indexOf('if (!trigger.shouldAdvance) return;');
+    final repeatBranch =
+        autoAdvance.indexOf('if (_repeatMode == WzRepeatMode.one)');
     final firstGuardWrite = autoAdvance.indexOf(
       '_lastAutoAdvanceTrackId = trigger.trackId;',
       triggerGate,
@@ -54,7 +58,9 @@ void main() {
   });
 
   test('direct track taps play immediately instead of only selecting', () {
-    final app = File('lib/app/wavezero_app.dart').readAsStringSync();
+    final app = File('lib/app/wavezero_app.dart')
+        .readAsStringSync()
+        .replaceAll('\r\n', '\n');
 
     expect(
       app,
@@ -75,10 +81,13 @@ void main() {
   });
 
   test('direct library playback adopts a bounded continuation context', () {
-    final app = File('lib/app/wavezero_app.dart').readAsStringSync();
+    final app = File('lib/app/wavezero_app.dart')
+        .readAsStringSync()
+        .replaceAll('\r\n', '\n');
 
     expect(app, contains("import '../features/queue/playback_context.dart';"));
-    expect(app, contains('void _adoptPlaybackContextForTrackId(String trackId)'));
+    expect(
+        app, contains('void _adoptPlaybackContextForTrackId(String trackId)'));
     expect(app, contains('wzPlaybackContextForTrack('));
     expect(app, contains('_adoptPlaybackContextForTrackId(id);'));
     expect(app, contains('_adoptPlaybackContextForTrackId(track.trackId);'));

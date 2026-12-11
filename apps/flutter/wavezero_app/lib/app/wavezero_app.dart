@@ -44,6 +44,9 @@ import '../features/cloud_vault/cloud_vault_models.dart';
 import '../features/cloud_vault/cloud_vault_service.dart';
 import '../features/cloud_vault/cloud_vault_page.dart';
 import '../design/wavezero_design_system.dart';
+import '../design/analog198x.dart';
+import '../features/playback/analog_sound_console.dart';
+import '../features/culture/experience_198x_page.dart';
 import '../features/device_music/device_music_service.dart';
 import '../features/device_music/device_music_track.dart';
 import '../features/device_music/device_music_projection.dart';
@@ -1848,9 +1851,7 @@ class _PlayerScreenState extends State<_PlayerScreen> {
     if (!mounted) return;
     setState(() {
       _selectedAudioEffectProfile = profile;
-      _nativeAudioEffectStatus = profile == AudioEffectProfile.off
-          ? NativeAudioEffectStatus.off
-          : NativeAudioEffectStatus.pending;
+      _nativeAudioEffectStatus = NativeAudioEffectStatus.pending;
       _lastAudioEffectApplyResult = profile == AudioEffectProfile.off
           ? 'Turning audio effects off to preserve original playback.'
           : 'Applying ${profile.label} to native playback bridge...';
@@ -3594,6 +3595,56 @@ class _PlayerScreenState extends State<_PlayerScreen> {
     );
   }
 
+  Future<void> _open198xExperience(BuildContext routeContext) async {
+    final track = _metrics.trackTitle ?? _manifest?.title;
+    final artist = _manifest?.artistName;
+    await Navigator.of(routeContext).push(MaterialPageRoute<void>(
+      builder: (_) => Wz198xExperiencePage(currentTrack: track, currentArtist: artist),
+    ));
+  }
+
+  Future<void> _open198xSoundConsole(BuildContext routeContext) async {
+    await Navigator.of(routeContext).push(MaterialPageRoute<void>(
+      builder: (_) => Wz198xSoundConsole(
+        initialProfile: _selectedAudioEffectProfile,
+        initialResult: AudioEffectApplyResult(status: _nativeAudioEffectStatus,
+          message: _lastAudioEffectApplyResult),
+        onProfileChanged: (profile) async {
+          // The app owns the existing persisted profile and native bridge.
+          await _applyAudioEffectProfile(profile, persist: true);
+          return AudioEffectApplyResult(status: _nativeAudioEffectStatus,
+            message: _lastAudioEffectApplyResult);
+        },
+        onCustomResult: (result) async {
+          if (!mounted) return;
+          setState(() {
+            _selectedAudioEffectProfile = AudioEffectProfile.custom;
+            _nativeAudioEffectStatus = result.status;
+            _lastAudioEffectApplyResult = result.message;
+          });
+          await _persist198xCustomSelection();
+        },
+        onRefresh: () async {
+          final result = await widget.playbackBridge.audioEffectStatus();
+          if (mounted) setState(() {
+            _nativeAudioEffectStatus = result.status;
+            _lastAudioEffectApplyResult = result.message;
+          });
+          return result;
+        },
+      ),
+    ));
+  }
+
+  Future<void> _persist198xCustomSelection() async {
+    try {
+      await _audioEffectPreferences.save(AudioEffectProfile.custom);
+    } catch (_) {
+      if (mounted) setState(() => _lastAudioEffectApplyResult =
+        'Native custom curve selected; profile preference could not be saved.');
+    }
+  }
+
   Future<void> _showPremiumPlayerSheet() async {
     if (_manifest == null && _metrics.trackTitle == null) return;
 
@@ -3661,6 +3712,12 @@ class _PlayerScreenState extends State<_PlayerScreen> {
                   ? null
                   : () => _addToQueue(currentTrack),
               onOpenQueue: _showQueueSheet,
+              onOpenSoundConsole: widget.themeConfig.isAnalog
+                ? () => _open198xSoundConsole(sheetContext) : null,
+              soundProfileLabel: _selectedAudioEffectProfile.label,
+              soundStatusLabel: _nativeAudioEffectStatus.label,
+              onOpen198xExperience: widget.themeConfig.isAnalog
+                ? () => _open198xExperience(sheetContext) : null,
               shuffleEnabled: _shuffleEnabled,
               repeatMode: _repeatMode,
               sleepTimerActive: _sleepTimerDeadline != null,
@@ -3718,6 +3775,10 @@ class _PlayerScreenState extends State<_PlayerScreen> {
             onPlayPause: _playPause,
             controlsDisabled: _playerDisabled,
           ),
+          if (widget.themeConfig.isAnalog && !_developerMode) ...[
+            const SizedBox(height: WzSpacing.xl),
+            Wz198xCultureEntry(onOpen: () => _open198xExperience(context)),
+          ],
           if (_deviceMusicTracks.isNotEmpty) ...[
             const SizedBox(height: WzSpacing.xl),
             WzHomeFreshDeviceSection(
@@ -4275,6 +4336,9 @@ class _PlayerScreenState extends State<_PlayerScreen> {
     ];
 
     final settingsPage = WzConsumerSettingsPage(
+      themeConfig: widget.themeConfig,
+      onThemeConfigChanged: widget.onThemeConfigChanged,
+      onOpenSoundConsole: widget.themeConfig.isAnalog ? () => _open198xSoundConsole(context) : null,
       onBack: () => _navigateBack(fallback: WzAppTab.home),
       preferredAudioQuality: _preferredAudioQuality,
       onQualityChanged: (quality) => setState(() {
@@ -4359,7 +4423,9 @@ class _PlayerScreenState extends State<_PlayerScreen> {
                     onLogoLongPress: _toggleAppMode,
                     onOpenSettings: () => _navigateTo(WzAppTab.settings),
                   ),
-                  Expanded(child: currentPage),
+                  Expanded(child: widget.themeConfig.isAnalog && !_developerMode
+                      ? Wz198xPageMotion(destination: currentTab, child: currentPage)
+                      : currentPage),
                 ],
               ),
             ),

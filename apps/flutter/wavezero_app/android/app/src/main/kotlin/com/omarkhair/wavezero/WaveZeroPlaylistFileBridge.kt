@@ -14,11 +14,14 @@ class WaveZeroPlaylistFileBridge(
     private var pendingImport: MethodChannel.Result? = null
     private var pendingExport: MethodChannel.Result? = null
     private var pendingExportContent: String? = null
+    private var pendingCover: MethodChannel.Result? = null
+    private var pendingCoverBytes: ByteArray? = null
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "importM3u" -> importM3u(result)
             "exportM3u" -> exportM3u(call, result)
+            "exportMemoryCover" -> exportMemoryCover(call, result)
             else -> result.notImplemented()
         }
     }
@@ -33,6 +36,10 @@ class WaveZeroPlaylistFileBridge(
                 handleExportResult(resultCode, data)
                 true
             }
+            REQUEST_EXPORT_MEMORY_COVER -> {
+                handleCoverResult(resultCode, data)
+                true
+            }
             else -> false
         }
     }
@@ -43,10 +50,13 @@ class WaveZeroPlaylistFileBridge(
         pendingImport = null
         pendingExport = null
         pendingExportContent = null
+        pendingCover?.error("activity_closed", "Memory cover export was cancelled.", null)
+        pendingCover = null
+        pendingCoverBytes = null
     }
 
     private fun importM3u(result: MethodChannel.Result) {
-        if (pendingImport != null || pendingExport != null) {
+        if (pendingImport != null || pendingExport != null || pendingCover != null) {
             result.error("playlist_file_busy", "Another playlist file action is already open.", null)
             return
         }
@@ -69,7 +79,7 @@ class WaveZeroPlaylistFileBridge(
     }
 
     private fun exportM3u(call: MethodCall, result: MethodChannel.Result) {
-        if (pendingImport != null || pendingExport != null) {
+        if (pendingImport != null || pendingExport != null || pendingCover != null) {
             result.error("playlist_file_busy", "Another playlist file action is already open.", null)
             return
         }
@@ -92,6 +102,67 @@ class WaveZeroPlaylistFileBridge(
             putExtra(Intent.EXTRA_TITLE, fileName)
         }
         activity.startActivityForResult(intent, REQUEST_EXPORT_M3U)
+    }
+
+    // Reuse the existing Storage Access Framework picker. No arbitrary paths,
+    // storage permissions or upload. Only a bounded PNG supplied by Flutter.
+    private fun exportMemoryCover(call: MethodCall, result: MethodChannel.Result) {
+        if (pendingImport != null || pendingExport != null || pendingCover != null) {
+            result.error("file_busy", "Another file action is already open.", null)
+            return
+        }
+        val bytes = call.argument<ByteArray>("bytes")
+        val signature = byteArrayOf(0x89.toByte(), 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)
+        if (bytes == null || bytes.size < signature.size || bytes.size > MAX_COVER_BYTES ||
+            !bytes.copyOfRange(0, signature.size).contentEquals(signature)) {
+            result.error("invalid_cover", "A supported PNG image is required.", null)
+            return
+        }
+        val proposed = call.argument<String>("fileName").orEmpty()
+        val fileName = if (Regex("^198X-[0-9]{1,16}-[0-9a-f]{8}[.]png$").matches(proposed)) {
+            proposed
+        } else {
+            "198X-memory-cover.png"
+        }
+        pendingCover = result
+        pendingCoverBytes = bytes
+        try {
+            val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "image/png"
+                putExtra(Intent.EXTRA_TITLE, fileName)
+            }
+            activity.startActivityForResult(intent, REQUEST_EXPORT_MEMORY_COVER)
+        } catch (error: Exception) {
+            pendingCover = null
+            pendingCoverBytes = null
+            result.error("cover_picker_failed", error.message ?: "Could not open document picker.", null)
+        }
+    }
+
+    private fun handleCoverResult(resultCode: Int, data: Intent?) {
+        val result = pendingCover ?: return
+        val bytes = pendingCoverBytes
+        pendingCover = null
+        pendingCoverBytes = null
+        if (resultCode != Activity.RESULT_OK) {
+            result.success(null)
+            return
+        }
+        val uri = data?.data
+        if (uri == null || bytes == null) {
+            result.error("cover_export_failed", "No cover destination was selected.", null)
+            return
+        }
+        try {
+            activity.contentResolver.openOutputStream(uri, "wt")?.use { output ->
+                output.write(bytes)
+                output.flush()
+            } ?: throw IllegalStateException("Could not open cover destination.")
+            result.success(mapOf("uri" to uri.toString()))
+        } catch (error: Exception) {
+            result.error("cover_export_failed", error.message ?: "Could not write PNG.", null)
+        }
     }
 
     private fun handleImportResult(resultCode: Int, data: Intent?) {
@@ -182,6 +253,8 @@ class WaveZeroPlaylistFileBridge(
         const val CHANNEL_NAME = "wavezero/playlist_files"
         private const val REQUEST_IMPORT_M3U = 4101
         private const val REQUEST_EXPORT_M3U = 4102
+        private const val REQUEST_EXPORT_MEMORY_COVER = 4103
+        private const val MAX_COVER_BYTES = 8 * 1024 * 1024
         private const val MAX_M3U_BYTES = 2 * 1024 * 1024
     }
 }

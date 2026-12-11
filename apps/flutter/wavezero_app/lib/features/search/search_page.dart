@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../app/curated_demo_picks.dart';
 import '../../catalog/catalog_track_manifest.dart';
 import '../../design/wavezero_design_system.dart';
+import '../../design/analog198x.dart';
 import '../../shared/widgets/wavezero_artwork.dart';
 import '../collections/collections_service.dart';
 import '../history/listening_history_service.dart';
@@ -85,7 +86,12 @@ class WzSearchPage extends StatelessWidget {
 
     return WzPageScaffold(
       children: [
-        Text('Search', style: WzText.pageTitle.copyWith(fontSize: 31)),
+        if (Wz198x.active(context))
+          Wz198xModule(code: '02 / SIGNAL FINDER', title: 'Search',
+            subtitle: 'Find a recording, artist or collection.',
+            datum: hasQuery ? '${results.length} RESULTS' : null,
+            icon: Icons.search_rounded)
+        else Text('Search', style: WzText.pageTitle.copyWith(fontSize: 31)),
         const SizedBox(height: 18),
         _SearchField(
           controller: controller,
@@ -204,7 +210,7 @@ class _SearchModeBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(4),
-        decoration: BoxDecoration(
+        decoration: Wz198x.active(context) ? Wz198x.plate() : BoxDecoration(
           color: WzColors.surfaceMuted,
           borderRadius: BorderRadius.circular(26),
           border: Border.all(color: WzColors.borderSoft),
@@ -214,7 +220,7 @@ class _SearchModeBar extends StatelessWidget {
             Expanded(
               child: Container(
                 padding: const EdgeInsets.symmetric(vertical: 10),
-                decoration: BoxDecoration(
+                decoration: Wz198x.active(context) ? Wz198x.plate(selected: true) : BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(22),
                   boxShadow: WzSurface.softShadows,
@@ -247,7 +253,7 @@ class _SearchField extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.fromLTRB(15, 5, 8, 5),
-        decoration: BoxDecoration(
+        decoration: Wz198x.active(context) ? Wz198x.plate() : BoxDecoration(
           gradient: const LinearGradient(colors: [Color(0xFCFFFFFF), Color(0xF1F7FAFC)]),
           borderRadius: BorderRadius.circular(34),
           border: Border.all(color: const Color(0xF2FFFFFF)),
@@ -301,9 +307,10 @@ class _SearchResultRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final isCollection = onOpenCollection != null;
     return Material(
-      color: Colors.transparent,
+      color: Wz198x.active(context) ? Wz198x.face : Colors.transparent,
+      shape: Wz198x.active(context) ? const RoundedRectangleBorder(side: BorderSide(color: Wz198x.rule), borderRadius: BorderRadius.all(Radius.circular(3))) : null,
       child: InkWell(
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(Wz198x.active(context) ? 3 : 28),
         onTap: isCollection
             ? onOpenCollection
             : result.available
@@ -447,7 +454,7 @@ class _DiscoveryTile extends StatelessWidget {
   Widget build(BuildContext context) => WzPressableSurface(
         onTap: onTap,
         radius: 30,
-        decoration: WzSurface.sculpted(),
+        decoration: Wz198x.active(context) ? Wz198x.plate() : WzSurface.sculpted(),
         padding: const EdgeInsets.all(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

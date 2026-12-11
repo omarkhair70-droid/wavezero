@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../catalog/catalog_track_manifest.dart';
 import '../../design/wavezero_design_system.dart';
+import '../../design/analog198x.dart';
 import '../../shared/widgets/wavezero_artwork.dart';
 import 'collections_service.dart';
 
@@ -42,6 +43,12 @@ class WzCollectionsPage extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 22),
+        if (Wz198x.active(context)) ...[
+          Wz198xModule(code: '03 / TAPE ARCHIVE', title: 'Your tapes',
+            subtitle: 'The recordings you choose to keep.',
+            datum: '${userCollections.length} COLLECTIONS', icon: Icons.library_music_rounded),
+          const SizedBox(height: 14),
+        ],
         _CollectionCard(collection: liked, onOpen: () => onOpen(liked), onRename: null, onDelete: null),
         const SizedBox(height: 24),
         const Text('Your collections', style: WzText.title),
@@ -108,7 +115,7 @@ class _CollectionCard extends StatelessWidget {
         onOpen();
       },
       radius: 32,
-      decoration: WzSurface.sculpted(selected: collection.type == WzCollectionType.liked),
+      decoration: Wz198x.active(context) ? Wz198x.plate(selected: collection.type == WzCollectionType.liked) : WzSurface.sculpted(selected: collection.type == WzCollectionType.liked),
       padding: const EdgeInsets.fromLTRB(11, 11, 8, 11),
       child: Row(
         children: [
@@ -133,6 +140,8 @@ class _CollectionCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (Wz198x.active(context))
+                  Text(collection.type == WzCollectionType.liked ? 'FAVOURITES' : 'PERSONAL TAPE', style: Wz198x.label),
                 Text(collection.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: WzText.sectionTitle),
                 const SizedBox(height: 4),
                 Text('${collection.trackCount} ${collection.trackCount == 1 ? 'track' : 'tracks'}', style: WzText.caption),

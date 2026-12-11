@@ -15,7 +15,10 @@ void main() {
     expect(processor, contains('class WaveZeroAudioRenderersFactory'));
     expect(processor, contains('WaveZeroChannelAudioProcessor(channelState)'));
     expect(processor, contains('setAudioProcessors'));
-    expect(manager, contains('WaveZeroAudioRenderersFactory(appContext, channelAudioState)'));
+    expect(
+        manager,
+        contains(
+            'WaveZeroAudioRenderersFactory(appContext, channelAudioState)'));
     expect(manager, contains('private fun buildPrimaryPlayer()'));
     expect(manager, contains('private fun buildPrebufferPlayer()'));
   });
@@ -28,7 +31,8 @@ void main() {
     expect(processor, contains('balance.coerceIn(-1.0, 1.0)'));
     expect(processor, contains('if (balance > 0.0) 1.0 - balance else 1.0'));
     expect(processor, contains('if (balance < 0.0) 1.0 + balance else 1.0'));
-    expect(processor, contains('coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())'));
+    expect(processor,
+        contains('coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())'));
   });
 
   test('mono mixes left and right before applying balance', () {
@@ -36,7 +40,8 @@ void main() {
       '../../android/app/src/main/java/com/wavezero/player/playback/WaveZeroChannelAudioProcessor.kt',
     ).readAsStringSync();
 
-    final monoIndex = processor.indexOf('val mixed = ((left + right) / 2.0).roundToInt()');
+    final monoIndex =
+        processor.indexOf('val mixed = ((left + right) / 2.0).roundToInt()');
     final leftScaleIndex = processor.indexOf('scalePcm16(left, leftGain)');
     expect(monoIndex, greaterThanOrEqualTo(0));
     expect(leftScaleIndex, greaterThan(monoIndex));
@@ -51,7 +56,8 @@ void main() {
     final activity = File(
       'android/app/src/main/kotlin/com/omarkhair/wavezero/MainActivity.kt',
     ).readAsStringSync();
-    final settings = File('lib/features/settings/settings_page.dart').readAsStringSync();
+    final settings =
+        File('lib/features/settings/settings_page.dart').readAsStringSync();
 
     expect(manager, contains('CHANNEL_BALANCE_KEY'));
     expect(manager, contains('MONO_OUTPUT_KEY'));
@@ -62,6 +68,9 @@ void main() {
     expect(activity, contains('"channelAudioStatus"'));
     expect(settings, contains("Text('Channel output'"));
     expect(settings, contains("title: const Text('Mono output')"));
-    expect(settings, contains('Duration(milliseconds: 80)'));
+    expect(settings, contains('onChangeEnd:'));
+    expect(settings, contains('_persistBalance(value)'));
+    expect(settings, contains('_confirmedBalance'));
+    expect(settings, contains('_balanceBusy'));
   });
 }

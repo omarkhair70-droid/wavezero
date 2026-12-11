@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../design/wavezero_design_system.dart';
+import '../../design/analog198x.dart';
 import '../navigation/wavezero_navigation.dart';
 import '../theme/wavezero_theme.dart';
 
@@ -33,6 +34,18 @@ class WaveZeroProductHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (appMode == WzAppMode.developer) return _buildDeveloperHeader();
+    if (themeConfig.isAnalog) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(22, 14, 22, 6),
+        child: Row(children: [
+          Expanded(child: GestureDetector(
+            onLongPress: onLogoLongPress, child: const Wz198xMark(),
+          )),
+          Wz198xKey(icon: Icons.settings_outlined, label: 'Settings',
+            onPressed: onOpenSettings),
+        ]),
+      );
+    }
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(22, 14, 22, 4),

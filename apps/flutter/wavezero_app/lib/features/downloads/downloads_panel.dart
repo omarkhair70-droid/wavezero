@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../design/wavezero_design_system.dart';
+import '../../design/analog198x.dart';
 import '../../shared/media/media_presentation.dart';
 import '../../shared/widgets/wavezero_artwork.dart';
 import '../../shared/widgets/wavezero_empty_message.dart';
@@ -41,6 +42,13 @@ class WzDownloadsPanel extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (Wz198x.active(context)) ...[
+              Wz198xModule(code: '05 / LOCAL MEDIA', title: 'Offline archive',
+                subtitle: 'Your saved recordings and active transfers.',
+                datum: '${downloads.length} SAVED / ${formatWzCacheBytes(cacheBytes)}',
+                icon: Icons.download_done_rounded),
+              const SizedBox(height: 14),
+            ],
             Wrap(
               spacing: WzSpacing.sm,
               runSpacing: WzSpacing.sm,
@@ -388,7 +396,7 @@ class _DirectDownloadRow extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 9),
       padding: const EdgeInsets.fromLTRB(12, 11, 8, 11),
-      decoration: WzSurface.sculpted(selected: !terminal),
+      decoration: Wz198x.active(context) ? Wz198x.plate(selected: !terminal) : WzSurface.sculpted(selected: !terminal),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -492,7 +500,7 @@ class _DownloadRow extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.all(11),
-        decoration: WzSurface.sculpted(),
+        decoration: Wz198x.active(context) ? Wz198x.plate() : WzSurface.sculpted(),
         child: Row(
           children: [
             Container(

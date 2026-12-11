@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../design/wavezero_design_system.dart';
+import '../../design/analog198x.dart';
 import '../../shared/widgets/wavezero_empty_message.dart';
 import 'cloud_vault_models.dart';
 
@@ -136,7 +137,7 @@ class _CloudProviderCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(WzSpacing.md),
-        decoration: WzSurface.sculpted(),
+        decoration: Wz198x.active(context) ? Wz198x.plate() : WzSurface.sculpted(),
         child: Row(
           children: [
             WzSculptedIcon(icon: icon, size: 44, iconSize: 19, color: WzColors.accent),
@@ -169,7 +170,7 @@ class _CloudVaultTrackRow extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         margin: const EdgeInsets.only(top: WzSpacing.sm),
         padding: const EdgeInsets.all(WzSpacing.sm),
-        decoration: WzSurface.sculpted(selected: track.isResolvable),
+        decoration: Wz198x.active(context) ? Wz198x.plate(selected: track.isResolvable) : WzSurface.sculpted(selected: track.isResolvable),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

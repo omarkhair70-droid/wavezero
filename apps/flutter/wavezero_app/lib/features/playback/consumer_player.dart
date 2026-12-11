@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../../catalog/catalog_track_manifest.dart';
 import '../../design/wavezero_design_system.dart';
+import '../../design/analog198x.dart';
 import '../lyrics/local_lyrics_panel.dart';
 import '../../playback/playback_metrics.dart';
 import '../../shared/widgets/wavezero_artwork.dart';
@@ -96,10 +97,10 @@ class _WzConsumerNowPlayingPageState extends State<WzConsumerNowPlayingPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: WzColors.canvas,
+    backgroundColor: Wz198x.active(context) ? Wz198x.paper : WzColors.canvas,
     body: Stack(
       children: [
-        const Positioned.fill(child: _PlayerBackdrop()),
+        if (!Wz198x.active(context)) const Positioned.fill(child: _PlayerBackdrop()),
         Listener(
           behavior: HitTestBehavior.translucent,
           onPointerDown: _onPointerDown,
@@ -107,7 +108,7 @@ class _WzConsumerNowPlayingPageState extends State<WzConsumerNowPlayingPage> {
           onPointerUp: _onPointerEnd,
           onPointerCancel: _onPointerEnd,
           child: AnimatedContainer(
-            duration: _dragPointer == null
+            duration: _dragPointer == null && !(Wz198x.active(context) && Wz198xMotion.reduced(context))
                 ? const Duration(milliseconds: 180)
                 : Duration.zero,
             curve: Curves.easeOutCubic,
@@ -198,6 +199,8 @@ class WzConsumerPlayerSurface extends StatelessWidget {
     required this.onShuffleChanged,
     required this.onCycleRepeatMode,
     required this.onOpenSleepTimer,
+    this.onOpenSoundConsole, this.soundProfileLabel, this.soundStatusLabel,
+    this.onOpen198xExperience,
   });
 
   final PlaybackMetrics metrics;
@@ -226,6 +229,10 @@ class WzConsumerPlayerSurface extends StatelessWidget {
   final ValueChanged<bool> onShuffleChanged;
   final VoidCallback onCycleRepeatMode;
   final VoidCallback onOpenSleepTimer;
+  final VoidCallback? onOpenSoundConsole;
+  final String? soundProfileLabel;
+  final String? soundStatusLabel;
+  final VoidCallback? onOpen198xExperience;
 
   @override
   Widget build(BuildContext context) {
@@ -239,7 +246,15 @@ class WzConsumerPlayerSurface extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        LayoutBuilder(
+        if (Wz198x.active(context))
+          Center(child: Wz198xTapeFrame(
+            playing: metrics.isPlaying,
+            positionMs: metrics.currentPositionMs,
+            durationMs: durationMs,
+            artwork: WzArtwork(artworkUrl: manifest?.artworkUrl, size: 260,
+              trackId: manifest?.trackId, title: manifest?.title, artist: manifest?.artistName),
+          ))
+        else LayoutBuilder(
           builder: (context, constraints) {
             final artSize = math.min(356.0, constraints.maxWidth);
             return Center(
@@ -338,6 +353,26 @@ class WzConsumerPlayerSurface extends StatelessWidget {
             ),
           ],
         ),
+        if (Wz198x.active(context) && onOpenSoundConsole != null) ...[
+          const SizedBox(height: 20),
+          WzGlassCard(child: Row(children: [
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,children: [
+              const Text('OUTPUT / SOUND CONSOLE', style: Wz198x.label),
+              const SizedBox(height: 6),
+              Text(soundProfileLabel ?? 'Audio profile', style: WzText.sectionTitle),
+              Text('ENGINE / ${(soundStatusLabel ?? 'unknown').toUpperCase()}',
+                style: Wz198x.display.copyWith(color: Wz198x.oxide, letterSpacing: .3)),
+            ])),
+            const SizedBox(width: 8),
+            Wz198xKey(icon: Icons.tune_rounded, label: 'Sound Console', onPressed: onOpenSoundConsole),
+          ])),
+        ],
+        if (Wz198x.active(context) && onOpen198xExperience != null) ...[
+          const SizedBox(height: 14),
+          OutlinedButton.icon(onPressed: onOpen198xExperience,
+            icon: const Icon(Icons.album_outlined),
+            label: const Text('Keep this moment / 198X')),
+        ],
         const SizedBox(height: 24),
         WzLocalLyricsPanel(
           trackId: manifest?.trackId ?? metrics.currentTrackId,
@@ -378,6 +413,16 @@ class WzConsumerMiniPlayer extends StatelessWidget {
   Widget build(BuildContext context) {
     final title = metrics.trackTitle ?? manifest?.title ?? 'Current track';
     final subtitle = manifest?.artistName ?? manifest?.subtitle ?? 'WaveZero';
+    if (Wz198x.active(context)) {
+      return Wz198xPlaybackCard(
+        title: title, subtitle: subtitle, hasTrack: true,
+        isPlaying: metrics.isPlaying, progress: progressValue,
+        onOpen: onTap, onPlayPause: controlsDisabled ? null : onPlayPause,
+        compact: true,
+        artwork: WzArtwork(artworkUrl: manifest?.artworkUrl, size: 42,
+          trackId: manifest?.trackId, title: manifest?.title, artist: manifest?.artistName),
+      );
+    }
 
     return WzPressableSurface(
       onTap: onTap,
@@ -604,11 +649,11 @@ class _SculptedProgressState extends State<_SculptedProgress>
     children: [
       SliderTheme(
         data: SliderTheme.of(context).copyWith(
-          trackHeight: 3.4,
-          activeTrackColor: WzColors.textPrimary,
-          inactiveTrackColor: WzColors.border,
-          thumbColor: Colors.white,
-          overlayColor: WzColors.accent.withValues(alpha: 0.08),
+          trackHeight: Wz198x.active(context) ? 5 : 3.4,
+          activeTrackColor: Wz198x.active(context) ? Wz198x.oxide : WzColors.textPrimary,
+          inactiveTrackColor: Wz198x.active(context) ? Wz198x.metal : WzColors.border,
+          thumbColor: Wz198x.active(context) ? Wz198x.graphite : Colors.white,
+          overlayColor: Wz198x.active(context) ? Wz198x.oxide.withValues(alpha: .12) : WzColors.accent.withValues(alpha: 0.08),
           thumbShape: const RoundSliderThumbShape(
             enabledThumbRadius: 7,
             elevation: 4,
@@ -617,6 +662,9 @@ class _SculptedProgressState extends State<_SculptedProgress>
         ),
         child: Slider(
           value: _displayValue,
+          semanticFormatterCallback: Wz198x.active(context) && widget.durationMs != null && widget.durationMs! > 0
+            ? (value) => Wz198xTransportClock.format((value * widget.durationMs!).round())
+            : null,
           onChanged: widget.onChanged == null
               ? null
               : (value) {
@@ -637,7 +685,9 @@ class _SculptedProgressState extends State<_SculptedProgress>
                 },
         ),
       ),
-      Row(
+      if (Wz198x.active(context))
+        Wz198xTransportClock(positionMs: _displayPositionMs, durationMs: widget.durationMs)
+      else Row(
         children: [
           Text(_formatTime(_displayPositionMs), style: WzText.caption),
           const Spacer(),
@@ -668,7 +718,25 @@ class _PrimaryControls extends StatelessWidget {
   final VoidCallback onNext;
 
   @override
-  Widget build(BuildContext context) => Row(
+  Widget build(BuildContext context) => Wz198x.active(context)
+    ? Container(
+        padding: const EdgeInsets.all(8), decoration: Wz198x.chassis(),
+        child: Row(children: [
+          Expanded(child: Wz198xKey(icon: Icons.skip_previous_rounded,
+            label: 'Previous', showLabel: true,
+            onPressed: enabled && canPrevious ? onPrevious : null)),
+          const SizedBox(width: 8),
+          Expanded(flex: 2, child: Wz198xKey(
+            icon: isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
+            label: isPlaying ? 'Pause' : 'Play', showLabel: true, primary: true,
+            onPressed: enabled ? onPlayPause : null)),
+          const SizedBox(width: 8),
+          Expanded(child: Wz198xKey(icon: Icons.skip_next_rounded,
+            label: 'Next', showLabel: true,
+            onPressed: enabled && canNext ? onNext : null)),
+        ]),
+      )
+    : Row(
     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
     children: [
       WzSculptedIconButton(

@@ -1,8 +1,11 @@
 import 'dart:math' as math;
-import 'dart:ui';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
+import '../../audio/audio_effects.dart';
+import '../../design/analog198x.dart';
 
 class WzCustomEqBand {
   const WzCustomEqBand({
@@ -27,10 +30,12 @@ class WzCustomEqBand {
 class WzCustomEqualizerPage extends StatefulWidget {
   const WzCustomEqualizerPage({
     required this.onActivated,
+    this.onNativeResult,
     super.key,
   });
 
   final VoidCallback onActivated;
+  final Future<void> Function(AudioEffectApplyResult)? onNativeResult;
 
   @override
   State<WzCustomEqualizerPage> createState() => _WzCustomEqualizerPageState();
@@ -54,6 +59,8 @@ class _WzCustomEqualizerPageState extends State<WzCustomEqualizerPage> {
   List<WzCustomEqBand> _bands = _flatBands();
   bool _loading = true;
   bool _applying = false;
+  bool _available = false;
+  bool _dirty = false;
   String _status = 'Loading your custom curve…';
 
   static List<WzCustomEqBand> _flatBands() => _frequencies
@@ -71,6 +78,7 @@ class _WzCustomEqualizerPageState extends State<WzCustomEqualizerPage> {
       final result = await _channel.invokeMapMethod<Object?, Object?>(
         'customEqualizerSettings',
       );
+      if (!mounted) return;
       final rawBands = result?['bands'];
       if (rawBands is List) {
         final byFrequency = <int, double>{};
@@ -79,7 +87,8 @@ class _WzCustomEqualizerPageState extends State<WzCustomEqualizerPage> {
           final frequency = raw['frequencyHz'];
           final gain = raw['gainDb'];
           if (frequency is num && gain is num) {
-            byFrequency[frequency.toInt()] = gain.toDouble().clamp(-6.0, 6.0).toDouble();
+            byFrequency[frequency.toInt()] =
+                gain.toDouble().clamp(-6.0, 6.0).toDouble();
           }
         }
         _bands = _frequencies
@@ -91,7 +100,10 @@ class _WzCustomEqualizerPageState extends State<WzCustomEqualizerPage> {
             )
             .toList(growable: false);
       }
-      _status = 'Custom EQ is ready. Changes apply only when you tap Apply.';
+      _available = rawBands is List;
+      _status = _available
+          ? 'Custom EQ is ready. Changes apply only when you tap Apply.'
+          : 'Native EQ did not return a curve. Close and reopen to retry.';
     } on MissingPluginException {
       _status = 'Native custom EQ is unavailable on this build.';
     } on PlatformException catch (error) {
@@ -110,7 +122,7 @@ class _WzCustomEqualizerPageState extends State<WzCustomEqualizerPage> {
   }
 
   Future<void> _apply() async {
-    if (_applying) return;
+    if (_loading || _applying || !_available) return;
     setState(() {
       _applying = true;
       _status = 'Applying custom EQ…';
@@ -123,18 +135,34 @@ class _WzCustomEqualizerPageState extends State<WzCustomEqualizerPage> {
           'preampGainDb': _preampGainDb,
         },
       );
-      final message = result?['message'];
       if (!mounted) return;
-      widget.onActivated();
+      final native = AudioEffectApplyResult.fromJson(result ?? const {});
+      final confirmed = result?['profileId'] == AudioEffectProfile.custom.id ||
+          native.status == NativeAudioEffectStatus.applied ||
+          native.status == NativeAudioEffectStatus.pending;
+      // The native call already selects and saves the custom curve.
+      // Forward its actual result instead of reapplying it a second time.
+      if (confirmed) {
+        if (widget.onNativeResult != null) {
+          await widget.onNativeResult!(native);
+        } else if (native.status == NativeAudioEffectStatus.applied ||
+            native.status == NativeAudioEffectStatus.pending) {
+          widget.onActivated();
+        }
+      }
+      if (!mounted) return;
       setState(() {
-        _status = message is String && message.trim().isNotEmpty
-            ? message
-            : 'Custom EQ applied.';
+        _dirty = !confirmed;
+        _status = '${native.status.label.toUpperCase()} / ${native.message}';
       });
     } on MissingPluginException {
-      if (mounted) setState(() => _status = 'Native custom EQ is unavailable on this build.');
+      if (mounted)
+        setState(
+            () => _status = 'Native custom EQ is unavailable on this build.');
     } on PlatformException catch (error) {
-      if (mounted) setState(() => _status = error.message ?? 'Custom EQ could not be applied.');
+      if (mounted)
+        setState(
+            () => _status = error.message ?? 'Custom EQ could not be applied.');
     } finally {
       if (mounted) setState(() => _applying = false);
     }
@@ -143,108 +171,237 @@ class _WzCustomEqualizerPageState extends State<WzCustomEqualizerPage> {
   void _reset() {
     setState(() {
       _bands = _flatBands();
-      _status = 'Curve reset to flat. Tap Apply to send it to the sound engine.';
+      _dirty = true;
+      _status =
+          'Curve reset to flat. Tap Apply to send it to the sound engine.';
     });
   }
 
   String _frequencyLabel(int frequencyHz) {
     if (frequencyHz >= 1000) {
       final value = frequencyHz / 1000;
-      return value == value.roundToDouble() ? '${value.toInt()}k' : '${value.toStringAsFixed(1)}k';
+      return value == value.roundToDouble()
+          ? '${value.toInt()}k'
+          : '${value.toStringAsFixed(1)}k';
     }
     return '$frequencyHz';
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Custom EQ'),
-        actions: [
-          TextButton(
-            onPressed: _loading || _applying ? null : _reset,
-            child: const Text('Reset'),
+    final analog = Wz198x.active(context);
+    return PopScope(
+        canPop: !_applying,
+        child: Scaffold(
+          appBar: AppBar(
+            title: const Text('Custom EQ'),
+            actions: [
+              TextButton(
+                onPressed: _loading || _applying || !_available ? null : _reset,
+                child: const Text('Reset'),
+              ),
+            ],
           ),
-        ],
-      ),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-          children: [
-            Text(
-              'Shape WaveZero’s native Android EQ',
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Ten control points are mapped onto the EQ bands exposed by this device. WaveZero automatically adds ${_preampGainDb.toStringAsFixed(1)} dB of headroom for the strongest boost.',
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
-            const SizedBox(height: 18),
-            if (_loading)
-              const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()))
-            else
-              ...List<Widget>.generate(_bands.length, (index) {
-                final band = _bands[index];
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Row(
-                    children: [
-                      SizedBox(
-                        width: 48,
-                        child: Text(
-                          _frequencyLabel(band.frequencyHz),
-                          style: const TextStyle(fontWeight: FontWeight.w800),
-                        ),
+          body: SafeArea(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+              children: [
+                if (analog) ...[
+                  Wz198xModule(
+                      code: '09B / GRAPHIC EQUALIZER',
+                      title: 'Tone shaping',
+                      subtitle:
+                          'Ten requested control points. Android maps them to available native bands.',
+                      datum: _dirty ? 'DRAFT / NOT APPLIED' : 'CURVE / LOCAL',
+                      icon: Icons.tune_rounded),
+                  const SizedBox(height: 12),
+                  if (!_loading && _available)
+                    Wz198xCurveDisplay(bands: _bands, preampDb: _preampGainDb),
+                  const SizedBox(height: 18),
+                ],
+                Text(
+                  'Shape WaveZero’s native Android EQ',
+                  style: Theme.of(context)
+                      .textTheme
+                      .headlineSmall
+                      ?.copyWith(fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Ten control points are mapped onto the EQ bands exposed by this device. WaveZero automatically adds ${_preampGainDb.toStringAsFixed(1)} dB of headroom for the strongest boost.',
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+                const SizedBox(height: 18),
+                if (_loading)
+                  const Center(
+                      child: Padding(
+                          padding: EdgeInsets.all(24),
+                          child: CircularProgressIndicator()))
+                else
+                  ...List<Widget>.generate(_bands.length, (index) {
+                    final band = _bands[index];
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Row(
+                        children: [
+                          SizedBox(
+                            width: 48,
+                            child: Text(
+                              _frequencyLabel(band.frequencyHz),
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.w800),
+                            ),
+                          ),
+                          Expanded(
+                            child: Slider(
+                              min: -6,
+                              max: 6,
+                              divisions: 24,
+                              value: band.gainDb,
+                              label:
+                                  '${band.gainDb >= 0 ? '+' : ''}${band.gainDb.toStringAsFixed(1)} dB',
+                              onChanged: _applying || !_available
+                                  ? null
+                                  : (value) {
+                                      setState(() {
+                                        final next =
+                                            List<WzCustomEqBand>.of(_bands);
+                                        next[index] =
+                                            band.copyWith(gainDb: value);
+                                        _bands = next;
+                                        _dirty = true;
+                                        _status =
+                                            'Draft curve changed. Tap Apply to send it to the native engine.';
+                                      });
+                                    },
+                            ),
+                          ),
+                          SizedBox(
+                            width: 58,
+                            child: Text(
+                              '${band.gainDb >= 0 ? '+' : ''}${band.gainDb.toStringAsFixed(1)}',
+                              textAlign: TextAlign.end,
+                              style: const TextStyle(
+                                  fontFeatures: [FontFeature.tabularFigures()]),
+                            ),
+                          ),
+                        ],
                       ),
-                      Expanded(
-                        child: Slider(
-                          min: -6,
-                          max: 6,
-                          divisions: 24,
-                          value: band.gainDb,
-                          label: '${band.gainDb >= 0 ? '+' : ''}${band.gainDb.toStringAsFixed(1)} dB',
-                          onChanged: _applying
-                              ? null
-                              : (value) {
-                                  setState(() {
-                                    final next = List<WzCustomEqBand>.of(_bands);
-                                    next[index] = band.copyWith(gainDb: value);
-                                    _bands = next;
-                                  });
-                                },
-                        ),
-                      ),
-                      SizedBox(
-                        width: 58,
-                        child: Text(
-                          '${band.gainDb >= 0 ? '+' : ''}${band.gainDb.toStringAsFixed(1)}',
-                          textAlign: TextAlign.end,
-                          style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()]),
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              }),
-            const SizedBox(height: 10),
-            FilledButton.icon(
-              onPressed: _loading || _applying ? null : _apply,
-              icon: _applying
-                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Icon(Icons.graphic_eq),
-              label: Text(_applying ? 'Applying…' : 'Apply custom EQ'),
+                    );
+                  }),
+                const SizedBox(height: 10),
+                FilledButton.icon(
+                  onPressed:
+                      _loading || _applying || !_available ? null : _apply,
+                  icon: _applying
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Icon(Icons.graphic_eq),
+                  label: Text(_applying ? 'Applying…' : 'Apply custom EQ'),
+                ),
+                const SizedBox(height: 12),
+                if (analog)
+                  Container(
+                      decoration: Wz198x.screen(),
+                      padding: const EdgeInsets.all(12),
+                      child: Text(_status,
+                          style: Wz198x.display.copyWith(letterSpacing: .3)))
+                else
+                  Text(_status, style: Theme.of(context).textTheme.bodySmall),
+                const SizedBox(height: 12),
+                Text(
+                  'Flat (all 0 dB) keeps the EQ curve neutral. Off / Original in Playback settings still disables the native equalizer completely.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
             ),
-            const SizedBox(height: 12),
-            Text(_status, style: Theme.of(context).textTheme.bodySmall),
-            const SizedBox(height: 12),
-            Text(
-              'Flat (all 0 dB) keeps the EQ curve neutral. Off / Original in Playback settings still disables the native equalizer completely.',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ],
-        ),
-      ),
-    );
+          ),
+        ));
   }
+}
+
+/// Requested EQ points, not a measured frequency response or live spectrum.
+class Wz198xCurveDisplay extends StatelessWidget {
+  const Wz198xCurveDisplay(
+      {super.key, required this.bands, required this.preampDb});
+  final List<WzCustomEqBand> bands;
+  final double preampDb;
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(12),
+        decoration: Wz198x.screen(),
+        child:
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const Text('REQUESTED GAIN / dB', style: Wz198x.display),
+          const SizedBox(height: 10),
+          SizedBox(
+              height: 110,
+              child: CustomPaint(
+                painter: _CurvePainter(
+                    bands.map((b) => b.gainDb).toList(growable: false)),
+              )),
+          const SizedBox(height: 6),
+          const Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('31 Hz', style: Wz198x.display),
+                Text('1 kHz', style: Wz198x.display),
+                Text('16 kHz', style: Wz198x.display),
+              ]),
+          const SizedBox(height: 12),
+          Text('PREAMP  ${preampDb.toStringAsFixed(1)} dB',
+              style: Wz198x.display),
+          const SizedBox(height: 4),
+          const Text('Control points, not live audio measurements.',
+              style: TextStyle(color: Color(0xFFBEC4AE), fontSize: 11)),
+        ]),
+      );
+}
+
+class _CurvePainter extends CustomPainter {
+  const _CurvePainter(this.gains);
+  final List<double> gains;
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (gains.isEmpty) return;
+    final grid = Paint()
+      ..color = const Color(0xFF424638)
+      ..strokeWidth = .8;
+    final zero = Paint()
+      ..color = const Color(0xFF858673)
+      ..strokeWidth = 1.1;
+    final line = Paint()
+      ..color = Wz198x.amber
+      ..strokeWidth = 1.7
+      ..style = PaintingStyle.stroke;
+    final fill = Paint()..color = Wz198x.amber;
+    for (var i = 0; i <= 4; i++) {
+      final y = 5 + (size.height - 10) * i / 4;
+      canvas.drawLine(
+          Offset(5, y), Offset(size.width - 5, y), i == 2 ? zero : grid);
+    }
+    final path = Path();
+    for (var i = 0; i < gains.length; i++) {
+      final x = 5 + (size.width - 10) * i / math.max(1, gains.length - 1);
+      final y = 5 + (size.height - 10) * (6 - gains[i].clamp(-6, 6)) / 12;
+      canvas.drawLine(Offset(x, 5), Offset(x, size.height - 5), grid);
+      if (i == 0) {
+        path.moveTo(x, y);
+      } else {
+        path.lineTo(x, y);
+      }
+    }
+    canvas.drawPath(path, line);
+    for (var i = 0; i < gains.length; i++) {
+      final x = 5 + (size.width - 10) * i / math.max(1, gains.length - 1);
+      final y = 5 + (size.height - 10) * (6 - gains[i].clamp(-6, 6)) / 12;
+      canvas.drawCircle(Offset(x, y), 2.8, fill);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _CurvePainter oldDelegate) =>
+      !listEquals(oldDelegate.gains, gains);
 }

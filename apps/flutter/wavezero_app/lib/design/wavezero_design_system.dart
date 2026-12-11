@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'analog198x.dart';
 
 /// WaveZero's Porcelain design language.
 ///
@@ -285,7 +286,9 @@ class WzPanel extends StatelessWidget {
   Widget build(BuildContext context) => AnimatedContainer(
         duration: WzMotion.normal,
         curve: WzMotion.curve,
-        decoration: WzSurface.panel().copyWith(gradient: gradient),
+        decoration: Wz198x.active(context)
+            ? Wz198x.chassis().copyWith(gradient: gradient)
+            : WzSurface.panel().copyWith(gradient: gradient),
         child: Material(
           color: Colors.transparent,
           borderRadius: BorderRadius.circular(WzRadius.xl),
@@ -309,7 +312,12 @@ class WzGlassCard extends StatelessWidget {
   final double borderRadius;
 
   @override
-  Widget build(BuildContext context) => ClipRRect(
+  Widget build(BuildContext context) => Wz198x.active(context)
+      ? DecoratedBox(
+          decoration: Wz198x.chassis(),
+          child: Material(color: Colors.transparent, child: Padding(padding: padding, child: child)),
+        )
+      : ClipRRect(
         borderRadius: BorderRadius.circular(borderRadius),
         child: BackdropFilter(
           filter: ui.ImageFilter.blur(sigmaX: 16, sigmaY: 16),
@@ -364,11 +372,11 @@ class _WzPressableSurfaceState extends State<WzPressableSurface> {
 
   @override
   Widget build(BuildContext context) => AnimatedScale(
-        duration: WzMotion.fast,
+        duration: Wz198x.active(context) && Wz198xMotion.reduced(context) ? Duration.zero : WzMotion.fast,
         curve: WzMotion.pressCurve,
-        scale: _pressed ? 0.982 : 1,
+        scale: _pressed && !(Wz198x.active(context) && Wz198xMotion.reduced(context)) ? 0.982 : 1,
         child: DecoratedBox(
-          decoration: widget.decoration ?? WzSurface.sculpted(),
+          decoration: widget.decoration ?? (Wz198x.active(context) ? Wz198x.plate() : WzSurface.sculpted()),
           child: Material(
             color: Colors.transparent,
             borderRadius: BorderRadius.circular(widget.radius),
@@ -399,9 +407,11 @@ class WzSculptedIcon extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         width: size,
         height: size,
-        decoration: WzSurface.sculpted(),
+        decoration: Wz198x.active(context) ? Wz198x.plate() : WzSurface.sculpted(),
         alignment: Alignment.center,
-        child: Icon(icon, size: iconSize, color: color ?? WzColors.textPrimary),
+        child: Wz198x.active(context)
+          ? Wz198xGlyph(icon: icon, size: iconSize, color: Wz198x.ink)
+          : Icon(icon, size: iconSize, color: color ?? WzColors.textPrimary),
       );
 }
 
@@ -425,6 +435,15 @@ class WzSculptedIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (Wz198x.active(context)) {
+      return SizedBox(width: size, height: size,
+        child: Wz198xMechanicalKey(label: tooltip, onPressed: onPressed,
+          selected: selected,
+          child: Center(child: Wz198xGlyph(icon: icon, size: iconSize,
+            color: onPressed == null ? Wz198x.rule : selected ? Wz198x.amber : Wz198x.ink)),
+        ),
+      );
+    }
     final button = SizedBox(
       width: size,
       height: size,
@@ -463,9 +482,9 @@ class WzStatusPill extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
         decoration: BoxDecoration(
-          color: fill,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: color.withValues(alpha: 0.24)),
+          color: Wz198x.active(context) ? Wz198x.face : fill,
+          borderRadius: BorderRadius.circular(Wz198x.active(context) ? 4 : 999),
+          border: Border.all(color: Wz198x.active(context) ? Wz198x.rule : color.withValues(alpha: 0.24)),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,

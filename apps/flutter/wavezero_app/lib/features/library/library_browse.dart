@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../catalog/catalog_track_manifest.dart';
 import '../../design/wavezero_design_system.dart';
+import '../../design/analog198x.dart';
 import '../../shared/media/track_source.dart';
 import '../../shared/widgets/wavezero_artwork.dart';
 import 'library_catalog_items.dart';
@@ -183,7 +184,7 @@ class _LibraryGroupCard extends StatelessWidget {
       child: WzPressableSurface(
         onTap: onTap,
         radius: 28,
-        decoration: WzSurface.sculpted(),
+        decoration: Wz198x.active(context) ? Wz198x.plate() : WzSurface.sculpted(),
         padding: const EdgeInsets.all(8),
         child: Row(
           children: [

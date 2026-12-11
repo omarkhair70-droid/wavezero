@@ -26,6 +26,7 @@ android {
         targetSdk = 36
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        resValue("string", "wavezero_app_label", "WaveZero")
     }
 
     signingConfigs {
@@ -40,6 +41,14 @@ android {
     }
 
     buildTypes {
+        getByName("debug") {
+            // Opt-in, side-by-side device acceptance; never replace the Play installation.
+            if (System.getenv("WAVEZERO_198X_PREVIEW") == "1") {
+                applicationIdSuffix = ".preview198x"
+                versionNameSuffix = "-198x-preview"
+                resValue("string", "wavezero_app_label", "WaveZero 198X Preview")
+            }
+        }
         getByName("release") {
             if (hasReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")

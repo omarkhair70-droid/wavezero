@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../app/navigation/wavezero_navigation.dart';
+import '../../app/theme/wavezero_theme.dart';
 import '../../catalog/audio_quality.dart';
 import '../../catalog/catalog_track_manifest.dart';
 import '../../design/wavezero_design_system.dart';
+import '../../design/analog198x.dart';
 import '../downloads/downloads_presentation.dart';
 import 'crossfade_controls.dart';
 import 'legal_licenses_page.dart';
@@ -25,6 +27,9 @@ class WzConsumerSettingsPage extends StatelessWidget {
     required this.onClearRecentSearches,
     required this.onClearListeningHistory,
     required this.legalTracks,
+    this.themeConfig,
+    this.onThemeConfigChanged,
+    this.onOpenSoundConsole,
   });
 
   final VoidCallback onBack;
@@ -40,6 +45,9 @@ class WzConsumerSettingsPage extends StatelessWidget {
   final VoidCallback? onClearRecentSearches;
   final VoidCallback? onClearListeningHistory;
   final List<CatalogTrackSummary> legalTracks;
+  final WzThemeConfig? themeConfig;
+  final ValueChanged<WzThemeConfig>? onThemeConfigChanged;
+  final VoidCallback? onOpenSoundConsole;
 
   @override
   Widget build(BuildContext context) => WzPageScaffold(
@@ -58,9 +66,43 @@ class WzConsumerSettingsPage extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 24),
+          if (Wz198x.active(context)) ...[
+            const Wz198xModule(code: '08 / CONTROL PANEL', title: 'System',
+              subtitle: 'Configure your personal audio machine.',
+              icon: Icons.tune_rounded),
+            const SizedBox(height: 16),
+          ],
+          if (themeConfig != null && onThemeConfigChanged != null) ...[
+            _SettingsGroup(
+              title: 'Appearance',
+              children: [
+                _SettingsChoiceRow(
+                  icon: Icons.tune_rounded,
+                  title: 'Listening system',
+                  subtitle: themeConfig!.themePreset.label,
+                  child: Wrap(
+                    spacing: 7, runSpacing: 7,
+                    children: WzThemePreset.values.map((preset) => ChoiceChip(
+                      label: Text(preset.label),
+                      selected: themeConfig!.themePreset == preset,
+                      onSelected: (_) => onThemeConfigChanged!(
+                        themeConfig!.copyWith(themePreset: preset)),
+                    )).toList(growable: false),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+          ],
           _SettingsGroup(
             title: 'Audio',
             children: [
+              if (Wz198x.active(context) && onOpenSoundConsole != null) ...[
+                _SettingsActionRow(icon: Icons.tune_rounded, title: 'Sound Console',
+                  subtitle: 'Equalizer, channel output and listening controls.',
+                  onTap: onOpenSoundConsole),
+                const _SettingsDivider(),
+              ],
               _SettingsChoiceRow(
                 icon: Icons.headphones_rounded,
                 title: 'Audio quality',
@@ -83,11 +125,13 @@ class WzConsumerSettingsPage extends StatelessWidget {
                       .toList(growable: false),
                 ),
               ),
-              const _SettingsDivider(),
-              const Padding(
-                padding: EdgeInsets.fromLTRB(14, 13, 14, 14),
-                child: WzCrossfadeControls(),
-              ),
+              if (!Wz198x.active(context) || onOpenSoundConsole == null) ...[
+                const _SettingsDivider(),
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(14, 13, 14, 14),
+                  child: WzCrossfadeControls(),
+                ),
+              ],
             ],
           ),
           const SizedBox(height: 20),
@@ -185,10 +229,10 @@ class _SettingsGroup extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.only(left: 5, bottom: 9),
-            child: Text(title, style: WzText.eyebrow),
+            child: Text(title, style: Wz198x.active(context) ? Wz198x.label : WzText.eyebrow),
           ),
           Container(
-            decoration: BoxDecoration(
+            decoration: Wz198x.active(context) ? Wz198x.chassis(raised: false) : BoxDecoration(
               gradient: const LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
