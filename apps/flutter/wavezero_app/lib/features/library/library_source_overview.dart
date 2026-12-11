@@ -117,8 +117,7 @@ class WzLibrarySourceOverview extends StatelessWidget {
         const SizedBox(height: 10),
         _MusicInboxTile(onOpen: onOpenMusicInbox),
         const SizedBox(height: 10),
-        Row(
-          children: [
+        _LibrarySourcePair(analog: Wz198x.active(context), children: [
             Expanded(
               child: _LibraryDestinationTile(
                 icon: scanningDevice ? Icons.sync_rounded : Icons.phone_android_rounded,
@@ -315,7 +314,7 @@ class _PrimaryLibraryTile extends StatelessWidget {
                 children: [
                   Text(title, style: WzText.sectionTitle),
                   const SizedBox(height: 3),
-                  Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: WzText.caption),
+                  Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: Wz198x.active(context) ? WzText.caption.copyWith(color: Wz198x.muted) : WzText.caption),
                 ],
               ),
             ),
@@ -353,8 +352,19 @@ class _LibraryDestinationTile extends StatelessWidget {
             const SizedBox(height: 12),
             Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: WzText.sectionTitle.copyWith(fontSize: 14)),
             const SizedBox(height: 3),
-            Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: WzText.caption),
+            Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: Wz198x.active(context) ? WzText.caption.copyWith(color: Wz198x.muted) : WzText.caption),
           ],
         ),
       );
+}
+
+
+class _LibrarySourcePair extends StatelessWidget {
+  const _LibrarySourcePair({required this.analog, required this.children});
+  final bool analog;
+  final List<Widget> children;
+  @override
+  Widget build(BuildContext context) => analog
+      ? IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: children))
+      : Row(children: children);
 }

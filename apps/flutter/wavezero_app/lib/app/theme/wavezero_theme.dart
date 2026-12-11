@@ -116,7 +116,7 @@ class WzThemeConfig {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: WzColors.textPrimary,
-          side: const BorderSide(color: WzColors.border),
+          side: BorderSide(color: isAnalog ? Wz198x.rule : WzColors.border),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(isAnalog ? 4 : 999)),
         ),
@@ -133,8 +133,8 @@ class WzThemeConfig {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: isAnalog ? Wz198x.face : const Color(0xDFFFFFFF),
-        labelStyle: const TextStyle(color: WzColors.textMuted),
-        hintStyle: const TextStyle(color: WzColors.textSubtle),
+        labelStyle: TextStyle(color: isAnalog ? Wz198x.muted : WzColors.textMuted),
+        hintStyle: TextStyle(color: isAnalog ? Wz198x.muted : WzColors.textSubtle),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(isAnalog ? 4 : WzRadius.lg),
           borderSide: const BorderSide(color: WzColors.borderSoft),

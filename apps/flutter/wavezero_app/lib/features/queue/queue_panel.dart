@@ -61,7 +61,9 @@ class WzQueuePanel extends StatelessWidget {
           ],
           Row(
             children: [
-              const Expanded(
+              if (Wz198x.active(context))
+                const Expanded(child: Text('PROGRAM CONTROL', style: Wz198x.label))
+              else const Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -71,7 +73,7 @@ class WzQueuePanel extends StatelessWidget {
                   ],
                 ),
               ),
-              Text('${queue.length} tracks', style: WzText.caption),
+              if (!Wz198x.active(context)) Text('${queue.length} tracks', style: WzText.caption),
               const SizedBox(width: WzSpacing.xs),
               WzSculptedIconButton(
                 tooltip: 'Clear queue',
@@ -149,7 +151,7 @@ class _QueueStateChip extends StatelessWidget {
           borderRadius: BorderRadius.circular(999),
           border: Border.all(color: active ? WzColors.accent.withValues(alpha: 0.22) : WzColors.borderSoft),
         ),
-        child: Text('$label • $value', maxLines: 1, overflow: TextOverflow.ellipsis, style: WzText.caption.copyWith(color: WzColors.textMuted)),
+        child: Text('$label • $value', maxLines: 1, overflow: TextOverflow.ellipsis, style: WzText.caption.copyWith(color: Wz198x.active(context) ? Wz198x.muted : WzColors.textMuted)),
       );
 }
 
@@ -219,7 +221,7 @@ class _QueueRow extends StatelessWidget {
                   children: [
                     Text(track.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: WzText.sectionTitle),
                     const SizedBox(height: 3),
-                    Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: WzText.caption),
+                    Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: Wz198x.active(context) ? WzText.caption.copyWith(color: Wz198x.muted) : WzText.caption),
                   ],
                 ),
               ),
