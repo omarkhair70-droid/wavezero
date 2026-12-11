@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../design/wavezero_design_system.dart';
+import '../../design/analog198x.dart';
 import '../imports/import_inbox_service.dart';
 import 'library_controls.dart';
 
@@ -65,7 +66,11 @@ class WzLibrarySourceOverview extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: Column(
+              child: Wz198x.active(context)
+                ? Wz198xModule(code: '01 / MEDIA INDEX', title: 'Library',
+                  subtitle: 'Your personal audio archive.',
+                  datum: '$combinedTrackCount TRACKS')
+                : Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text('Library', style: WzText.pageTitle.copyWith(fontSize: 30)),
@@ -298,7 +303,7 @@ class _PrimaryLibraryTile extends StatelessWidget {
   Widget build(BuildContext context) => WzPressableSurface(
         onTap: onTap,
         radius: 30,
-        decoration: WzSurface.sculpted(selected: selected),
+        decoration: Wz198x.active(context) ? Wz198x.plate(selected: selected) : WzSurface.sculpted(selected: selected),
         padding: const EdgeInsets.fromLTRB(13, 12, 13, 12),
         child: Row(
           children: [
@@ -339,7 +344,7 @@ class _LibraryDestinationTile extends StatelessWidget {
   Widget build(BuildContext context) => WzPressableSurface(
         onTap: onTap,
         radius: 28,
-        decoration: WzSurface.sculpted(selected: selected),
+        decoration: Wz198x.active(context) ? Wz198x.plate(selected: selected) : WzSurface.sculpted(selected: selected),
         padding: const EdgeInsets.all(13),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

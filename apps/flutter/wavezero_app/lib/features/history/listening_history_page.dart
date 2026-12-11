@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../catalog/catalog_track_manifest.dart';
 import '../../design/wavezero_design_system.dart';
+import '../../design/analog198x.dart';
 import '../../shared/widgets/wavezero_artwork.dart';
 import 'history_presentation.dart';
 import 'listening_history_service.dart';
@@ -59,6 +60,12 @@ class WzListeningHistoryPage extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 22),
+          if (Wz198x.active(context)) ...[
+            Wz198xModule(code: '07 / LISTENING LOG', title: 'Your memory',
+              subtitle: 'A private record of the music you played.',
+              datum: '${entries.length} ENTRIES', icon: Icons.history_rounded),
+            const SizedBox(height: 16),
+          ],
           if (mostPlayedEntry != null) ...[
             Text('You came back to', style: WzText.eyebrow),
             const SizedBox(height: 9),
@@ -99,7 +106,7 @@ class _HistoryHighlight extends StatelessWidget {
   Widget build(BuildContext context) => WzPressableSurface(
         onTap: available ? onPlay : null,
         radius: 34,
-        decoration: WzSurface.sculpted(selected: true),
+        decoration: Wz198x.active(context) ? Wz198x.plate(selected: true) : WzSurface.sculpted(selected: true),
         padding: const EdgeInsets.all(11),
         child: Row(
           children: [
@@ -161,7 +168,8 @@ class WzHistoryEntryTile extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: 7),
         child: Material(
-          color: Colors.transparent,
+          color: Wz198x.active(context) ? Wz198x.face : Colors.transparent,
+          shape: Wz198x.active(context) ? const RoundedRectangleBorder(side: BorderSide(color: Wz198x.rule), borderRadius: BorderRadius.all(Radius.circular(3))) : null,
           child: InkWell(
             onTap: available
                 ? () {

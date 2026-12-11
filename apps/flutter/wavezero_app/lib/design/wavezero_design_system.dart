@@ -312,7 +312,12 @@ class WzGlassCard extends StatelessWidget {
   final double borderRadius;
 
   @override
-  Widget build(BuildContext context) => ClipRRect(
+  Widget build(BuildContext context) => Wz198x.active(context)
+      ? DecoratedBox(
+          decoration: Wz198x.chassis(),
+          child: Material(color: Colors.transparent, child: Padding(padding: padding, child: child)),
+        )
+      : ClipRRect(
         borderRadius: BorderRadius.circular(borderRadius),
         child: BackdropFilter(
           filter: ui.ImageFilter.blur(sigmaX: 16, sigmaY: 16),
@@ -371,7 +376,7 @@ class _WzPressableSurfaceState extends State<WzPressableSurface> {
         curve: WzMotion.pressCurve,
         scale: _pressed ? 0.982 : 1,
         child: DecoratedBox(
-          decoration: widget.decoration ?? (Wz198x.active(context) ? Wz198x.chassis() : WzSurface.sculpted()),
+          decoration: widget.decoration ?? (Wz198x.active(context) ? Wz198x.plate() : WzSurface.sculpted()),
           child: Material(
             color: Colors.transparent,
             borderRadius: BorderRadius.circular(widget.radius),
@@ -402,9 +407,11 @@ class WzSculptedIcon extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         width: size,
         height: size,
-        decoration: WzSurface.sculpted(),
+        decoration: Wz198x.active(context) ? Wz198x.plate() : WzSurface.sculpted(),
         alignment: Alignment.center,
-        child: Icon(icon, size: iconSize, color: color ?? WzColors.textPrimary),
+        child: Wz198x.active(context)
+          ? Wz198xGlyph(icon: icon, size: iconSize, color: Wz198x.ink)
+          : Icon(icon, size: iconSize, color: color ?? WzColors.textPrimary),
       );
 }
 
@@ -428,6 +435,24 @@ class WzSculptedIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (Wz198x.active(context)) {
+      final control = Semantics(button: true, enabled: onPressed != null,
+        selected: selected, label: tooltip,
+        child: SizedBox(width: size, height: size,
+          child: Material(
+            color: selected ? Wz198x.graphite : Wz198x.face,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5),
+              side: BorderSide(color: selected ? Wz198x.oxide : Wz198x.rule)),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(5), onTap: onPressed,
+              child: Center(child: Wz198xGlyph(icon: icon, size: iconSize,
+                color: onPressed == null ? Wz198x.rule : selected ? Wz198x.amber : Wz198x.ink)),
+            ),
+          ),
+        ),
+      );
+      return tooltip == null ? control : Tooltip(message: tooltip!, child: control);
+    }
     final button = SizedBox(
       width: size,
       height: size,
@@ -466,9 +491,9 @@ class WzStatusPill extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
         decoration: BoxDecoration(
-          color: fill,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: color.withValues(alpha: 0.24)),
+          color: Wz198x.active(context) ? Wz198x.face : fill,
+          borderRadius: BorderRadius.circular(Wz198x.active(context) ? 4 : 999),
+          border: Border.all(color: Wz198x.active(context) ? Wz198x.rule : color.withValues(alpha: 0.24)),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,

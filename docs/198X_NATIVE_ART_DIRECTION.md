@@ -19,3 +19,13 @@ A fictional 1980s high-fidelity listening device, not a neon skin. A warm paper 
 05. Campaign-ready real-device captures, independent interactive installation concept, approved brand materials only. Signed AAB only after explicit review.
 
 Do not replace the Media3 engine, navigation routes, queue ownership, permissions, or Play identity for visual work. Keep changes reviewable in PRs. No claim of physical prototype, production readiness, or confirmed sponsorship.
+
+
+## Stage 02 / Instrument architecture
+Reference study: Sony TPS-L2 (introduced 1979, early 1980s object) for portable listening and mechanical hierarchy: https://music.si.edu/object-day/sony-tps-l2-walkman-cassette-player
+Roland TR-808 (1980) for meaningful colored controls and sequential composition: https://www.roland.com/global/promos/roland_tr-808/
+Bang & Olufsen Beocenter 9000 (1986) for restrained metal/glass, clear primary controls and progressive disclosure: https://www.bang-olufsen.com/en/sg/story/years-of-magic
+
+These are historical design references only. Original glyphs, instrument panels and index rows are painted by Flutter. No third-party brand graphics, copyrighted photographs, music, or logos are bundled.
+
+Stage 02 implementation: distinct archive, search, tapes, play program, offline archive, storage bank, listening log and control panel visual compositions. Shared controls, glass panels, choice chips, input shapes, original vector glyphs and empty-state readouts respond to the persisted 198X edition. Existing route and callback ownership is retained. Device Music remains the existing library source, not a parallel data store. Developer and specialist surfaces still need individual review; stage 02 is not a production visual lock.

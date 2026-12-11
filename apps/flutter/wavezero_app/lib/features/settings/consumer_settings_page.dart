@@ -7,6 +7,7 @@ import '../../app/theme/wavezero_theme.dart';
 import '../../catalog/audio_quality.dart';
 import '../../catalog/catalog_track_manifest.dart';
 import '../../design/wavezero_design_system.dart';
+import '../../design/analog198x.dart';
 import '../downloads/downloads_presentation.dart';
 import 'crossfade_controls.dart';
 import 'legal_licenses_page.dart';
@@ -63,6 +64,12 @@ class WzConsumerSettingsPage extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 24),
+          if (Wz198x.active(context)) ...[
+            const Wz198xModule(code: '08 / CONTROL PANEL', title: 'System',
+              subtitle: 'Configure your personal audio machine.',
+              icon: Icons.tune_rounded),
+            const SizedBox(height: 16),
+          ],
           if (themeConfig != null && onThemeConfigChanged != null) ...[
             _SettingsGroup(
               title: 'Appearance',
@@ -212,10 +219,10 @@ class _SettingsGroup extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.only(left: 5, bottom: 9),
-            child: Text(title, style: WzText.eyebrow),
+            child: Text(title, style: Wz198x.active(context) ? Wz198x.label : WzText.eyebrow),
           ),
           Container(
-            decoration: BoxDecoration(
+            decoration: Wz198x.active(context) ? Wz198x.chassis(raised: false) : BoxDecoration(
               gradient: const LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,

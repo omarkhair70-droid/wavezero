@@ -6,6 +6,7 @@ import '../../app/navigation/wavezero_navigation.dart';
 import '../../app/theme/wavezero_theme.dart';
 import '../../catalog/catalog_track_manifest.dart';
 import '../../design/wavezero_design_system.dart';
+import '../../design/analog198x.dart';
 import '../../features/collections/collections_service.dart';
 import '../../features/downloads/downloads_presentation.dart';
 import '../../playback/playback_metrics.dart';
@@ -68,7 +69,7 @@ class WzHomeContinueListeningSummary extends StatelessWidget {
   Widget build(BuildContext context) => WzPressableSurface(
         onTap: onOpenNow,
         radius: WzRadius.sculpted,
-        decoration: WzSurface.sculpted(selected: isPlaying),
+        decoration: Wz198x.active(context) ? Wz198x.plate(selected: isPlaying) : WzSurface.sculpted(selected: isPlaying),
         padding: const EdgeInsets.all(WzSpacing.md),
         child: Row(
           children: [
@@ -139,7 +140,7 @@ class WzHomeCurrentListeningCard extends StatelessWidget {
               final compact = constraints.maxWidth < 360;
               final art = Container(
                 padding: const EdgeInsets.all(5),
-                decoration: WzSurface.sculpted(selected: metrics.isPlaying),
+                decoration: Wz198x.active(context) ? Wz198x.plate(selected: metrics.isPlaying) : WzSurface.sculpted(selected: metrics.isPlaying),
                 child: WzArtwork(
                   artworkUrl: manifest?.artworkUrl,
                   size: compact ? 88 : 112,
@@ -371,7 +372,7 @@ class _HomeLinkAction extends StatelessWidget {
   Widget build(BuildContext context) => WzPressableSurface(
         onTap: onTap,
         radius: WzRadius.lg,
-        decoration: WzSurface.sculpted(),
+        decoration: Wz198x.active(context) ? Wz198x.plate() : WzSurface.sculpted(),
         padding: const EdgeInsets.symmetric(horizontal: WzSpacing.sm, vertical: WzSpacing.md),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,

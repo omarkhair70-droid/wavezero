@@ -76,9 +76,9 @@ class WzThemeConfig {
     final scheme = ColorScheme.fromSeed(seedColor: accent, brightness: Brightness.light).copyWith(
       primary: accent,
       secondary: accentAlt,
-      surface: WzColors.surface,
+      surface: isAnalog ? Wz198x.face : WzColors.surface,
       surfaceContainerHighest: surfaceMuted,
-      onSurface: WzColors.textPrimary,
+      onSurface: isAnalog ? Wz198x.ink : WzColors.textPrimary,
       onPrimary: Colors.white,
     );
     final baseText = ThemeData.light().textTheme.apply(
@@ -92,25 +92,25 @@ class WzThemeConfig {
       textTheme: baseText,
       splashColor: accent.withValues(alpha: 0.08),
       highlightColor: Colors.white.withValues(alpha: 0.44),
-      dividerColor: WzColors.borderSoft,
+      dividerColor: isAnalog ? Wz198x.rule : WzColors.borderSoft,
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith((states) => states.contains(WidgetState.selected) ? accent : Colors.white),
         trackColor: WidgetStateProperty.resolveWith((states) => states.contains(WidgetState.selected) ? accent.withValues(alpha: 0.32) : WzColors.border),
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: const Color(0xCCFFFFFF),
-        selectedColor: accent.withValues(alpha: 0.14),
+        backgroundColor: isAnalog ? Wz198x.face : const Color(0xCCFFFFFF),
+        selectedColor: isAnalog ? const Color(0xFFF4D8B2) : accent.withValues(alpha: 0.14),
         labelStyle: const TextStyle(color: WzColors.textPrimary, fontWeight: FontWeight.w600),
         side: BorderSide(color: accent.withValues(alpha: 0.18)),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(isAnalog ? 4 : 999)),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: WzColors.textPrimary,
-          foregroundColor: Colors.white,
+          backgroundColor: isAnalog ? Wz198x.graphite : WzColors.textPrimary,
+          foregroundColor: isAnalog ? Wz198x.amber : Colors.white,
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(isAnalog ? 4 : 999)),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -118,7 +118,7 @@ class WzThemeConfig {
           foregroundColor: WzColors.textPrimary,
           side: const BorderSide(color: WzColors.border),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(isAnalog ? 4 : 999)),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
@@ -132,22 +132,22 @@ class WzThemeConfig {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: const Color(0xDFFFFFFF),
+        fillColor: isAnalog ? Wz198x.face : const Color(0xDFFFFFFF),
         labelStyle: const TextStyle(color: WzColors.textMuted),
         hintStyle: const TextStyle(color: WzColors.textSubtle),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(WzRadius.lg),
+          borderRadius: BorderRadius.circular(isAnalog ? 4 : WzRadius.lg),
           borderSide: const BorderSide(color: WzColors.borderSoft),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(WzRadius.lg),
+          borderRadius: BorderRadius.circular(isAnalog ? 4 : WzRadius.lg),
           borderSide: BorderSide(color: accent.withValues(alpha: 0.58), width: 1.2),
         ),
       ),
       sliderTheme: SliderThemeData(
-        activeTrackColor: WzColors.textPrimary,
+        activeTrackColor: isAnalog ? Wz198x.oxide : WzColors.textPrimary,
         inactiveTrackColor: WzColors.border,
-        thumbColor: Colors.white,
+        thumbColor: isAnalog ? Wz198x.graphite : Colors.white,
         overlayColor: accent.withValues(alpha: 0.08),
         trackHeight: 3,
       ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../design/wavezero_design_system.dart';
+import '../../design/analog198x.dart';
 
 class WzEmptyCatalogMessage extends StatelessWidget {
   const WzEmptyCatalogMessage({super.key, required this.message});
@@ -8,7 +9,7 @@ class WzEmptyCatalogMessage extends StatelessWidget {
   final String message;
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => Wz198x.active(context) ? Wz198xEmptyReadout(message: message) : Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: WzColors.surfaceMuted,

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../design/wavezero_design_system.dart';
+import '../../design/analog198x.dart';
 import '../../shared/widgets/wavezero_artwork.dart';
 import '../../shared/widgets/wavezero_empty_message.dart';
 import 'cache_service.dart';
@@ -92,7 +93,11 @@ class _StorageSummary extends StatelessWidget {
   final int count;
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => Wz198x.active(context)
+      ? Wz198xModule(code: '06 / STORAGE BANK', title: formatWzCacheBytes(cacheBytes),
+          subtitle: 'WaveZero offline cache', datum: '$count SAVED TRACKS',
+          icon: Icons.storage_rounded)
+      : Container(
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
           gradient: const LinearGradient(
@@ -137,7 +142,7 @@ class _SmartDownloadsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        decoration: WzSurface.sculpted(selected: enabled),
+        decoration: Wz198x.active(context) ? Wz198x.plate(selected: enabled) : WzSurface.sculpted(selected: enabled),
         padding: const EdgeInsets.fromLTRB(13, 11, 10, 11),
         child: Row(
           children: [

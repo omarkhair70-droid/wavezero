@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'analog198x_glyphs.dart';
+export 'analog198x_glyphs.dart';
 
 /// The 198X edition is deliberately analog, not a neon/synthwave skin.
 /// All playback information comes from the caller's existing player state.
@@ -58,6 +60,28 @@ class Wz198x extends ThemeExtension<Wz198x> {
         color: glass,
         borderRadius: BorderRadius.circular(4),
         border: Border.all(color: const Color(0xFF494C3C), width: 2),
+      );
+
+  static BoxDecoration indexRow({bool selected = false}) => BoxDecoration(
+        color: selected ? const Color(0xFFF4D8B2) : face,
+        borderRadius: BorderRadius.circular(3),
+        border: Border.all(
+            color: selected ? oxide : rule, width: selected ? 1.5 : .7),
+      );
+
+  static BoxDecoration plate({bool selected = false}) => BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: selected
+              ? const [Color(0xFFF6E4C9), Color(0xFFE2C9A9)]
+              : const [face, metal],
+        ),
+        borderRadius: BorderRadius.circular(5),
+        border: Border.all(color: selected ? oxide : rule),
+        boxShadow: const [
+          BoxShadow(color: Color(0x22000000), offset: Offset(0, 2))
+        ],
       );
 
   @override
@@ -143,7 +167,8 @@ class Wz198xKey extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(icon,
+                        Wz198xGlyph(
+                            icon: icon,
                             size: primary ? 27 : 20,
                             color: onPressed == null
                                 ? Wz198x.rule
@@ -414,5 +439,73 @@ class _Reel extends StatelessWidget {
             border: Border.all(color: Wz198x.rule, width: 2)),
         child:
             const Icon(Icons.settings_rounded, size: 23, color: Wz198x.metal),
+      );
+}
+
+/// Engraved section title with an optional real datum on a phosphor display.
+class Wz198xModule extends StatelessWidget {
+  const Wz198xModule(
+      {super.key,
+      required this.code,
+      required this.title,
+      required this.subtitle,
+      this.datum,
+      this.icon});
+  final String code;
+  final String title;
+  final String subtitle;
+  final String? datum;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        decoration: Wz198x.chassis(raised: false),
+        padding: const EdgeInsets.fromLTRB(13, 12, 13, 13),
+        child:
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Expanded(child: Text(code, style: Wz198x.label)),
+            if (icon != null)
+              Wz198xGlyph(icon: icon!, color: Wz198x.oxide, size: 19),
+          ]),
+          const SizedBox(height: 7),
+          Text(title,
+              style: const TextStyle(
+                  color: Wz198x.ink,
+                  fontSize: 27,
+                  letterSpacing: -1.0,
+                  fontWeight: FontWeight.w800,
+                  height: 1.12)),
+          const SizedBox(height: 5),
+          Text(subtitle,
+              style: const TextStyle(
+                  color: Wz198x.muted, fontSize: 12, height: 1.35)),
+          if (datum != null) ...[
+            const SizedBox(height: 10),
+            Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                decoration: Wz198x.screen(),
+                child: Text(datum!, style: Wz198x.display)),
+          ],
+        ]),
+      );
+}
+
+/// A no-data message is a calm instrument readout, not a simulated fault.
+class Wz198xEmptyReadout extends StatelessWidget {
+  const Wz198xEmptyReadout({super.key, required this.message});
+  final String message;
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(14),
+        decoration: Wz198x.screen(),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('STATUS / STANDBY', style: Wz198x.display),
+          const SizedBox(height: 8),
+          Text(message,
+              style: const TextStyle(
+                  color: Color(0xFFF3E6CA), fontSize: 13, height: 1.4)),
+        ]),
       );
 }

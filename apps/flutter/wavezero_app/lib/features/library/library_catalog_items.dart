@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../../app/curated_demo_picks.dart';
 import '../../catalog/catalog_track_manifest.dart';
 import '../../design/wavezero_design_system.dart';
+import '../../design/analog198x.dart';
 import '../../shared/media/track_source.dart';
 import '../../shared/widgets/wavezero_artwork.dart';
 import '../downloads/cache_service.dart';
@@ -65,7 +66,7 @@ class _LibraryCuratedPickCard extends StatelessWidget {
       child: WzPressableSurface(
         onTap: onPlay,
         radius: 30,
-        decoration: WzSurface.sculpted(),
+        decoration: Wz198x.active(context) ? Wz198x.plate() : WzSurface.sculpted(),
         padding: const EdgeInsets.all(9),
         child: Row(
           children: [
@@ -160,7 +161,7 @@ class WzLibraryCatalogRow extends StatelessWidget {
           onTap();
         },
         radius: 28,
-        decoration: selected
+        decoration: Wz198x.active(context) ? Wz198x.indexRow(selected: selected) : selected
             ? WzSurface.sculpted(selected: true)
             : BoxDecoration(
                 color: Colors.transparent,
