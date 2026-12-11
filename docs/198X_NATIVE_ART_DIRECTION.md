@@ -53,3 +53,10 @@ The independent 198X cultural series is accessible from the analog Home and Now 
 Memory Tapes: a guided listen/name/keep ritual, title and optional private note, an optional explicit snapshot of the current track and artist label, and three original cassette-sleeve palettes. Bounded local archive (60 items, no automatic eviction), persistence, reopen and confirmed deletion. The note and any audio are excluded from cover and public caption. The archive is app-local preferences, not encrypted; Android backup is already disabled by the host. Exported files or copied text are outside the archive's deletion control.
 
 PNG export uses the existing Android Storage Access Framework document picker with a bounded binary payload; no new permissions, source audio or external service. Cancellation does not affect the saved memory. This is a consumer in-app experience, not an actual venue, ticket, commissioned sponsor campaign, recorded sound installation or partner agreement. The physical movement-to-sound installation, fabrication, event production and any branded deployment need separate implementation and approval. No logos, names or claims of Red Bull/In Your Shoe sponsorship are used in app.
+
+## Stage 06 / Device acceptance (in progress)
+- Connected device: Samsung SM-A266B, display 1080x2340. Existing WaveZero Play installation version 1.1.0 / 3 is preserved.
+- Opt-in debug-only identity: set WAVEZERO_198X_PREVIEW=1 before flutter build apk --debug --target-platform android-arm64. Expected package com.omarkhair.wavezero.preview198x, label WaveZero 198X Preview. Inspect package before adb install. Do not uninstall, clear or replace the existing Play package.
+- CI run 48888796610 passed analysis and all 313 tests; AAB failed due to Java 25.0.5 / Gradle 8.14.3 incompatibility. The workflows pin Java 21 and Flutter JDK; new AAB verification remains open.
+- Acceptance requires launch, 198X theme, actual playback/seek, Sound Console acknowledgement, Memory Tapes creation/reopen/PNG export, and real device visual QA. No signed AAB or Play release until approved.
+

@@ -10,7 +10,7 @@
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
-        android:label="WaveZero"
+        android:label="@string/wavezero_app_label"
         android:name="${applicationName}"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:theme="@style/LaunchTheme"
