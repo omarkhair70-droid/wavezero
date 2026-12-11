@@ -200,6 +200,7 @@ class WzConsumerPlayerSurface extends StatelessWidget {
     required this.onCycleRepeatMode,
     required this.onOpenSleepTimer,
     this.onOpenSoundConsole, this.soundProfileLabel, this.soundStatusLabel,
+    this.onOpen198xExperience,
   });
 
   final PlaybackMetrics metrics;
@@ -231,6 +232,7 @@ class WzConsumerPlayerSurface extends StatelessWidget {
   final VoidCallback? onOpenSoundConsole;
   final String? soundProfileLabel;
   final String? soundStatusLabel;
+  final VoidCallback? onOpen198xExperience;
 
   @override
   Widget build(BuildContext context) {
@@ -364,6 +366,12 @@ class WzConsumerPlayerSurface extends StatelessWidget {
             const SizedBox(width: 8),
             Wz198xKey(icon: Icons.tune_rounded, label: 'Sound Console', onPressed: onOpenSoundConsole),
           ])),
+        ],
+        if (Wz198x.active(context) && onOpen198xExperience != null) ...[
+          const SizedBox(height: 14),
+          OutlinedButton.icon(onPressed: onOpen198xExperience,
+            icon: const Icon(Icons.album_outlined),
+            label: const Text('Keep this moment / 198X')),
         ],
         const SizedBox(height: 24),
         WzLocalLyricsPanel(

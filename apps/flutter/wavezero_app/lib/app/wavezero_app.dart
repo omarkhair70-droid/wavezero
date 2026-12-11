@@ -46,6 +46,7 @@ import '../features/cloud_vault/cloud_vault_page.dart';
 import '../design/wavezero_design_system.dart';
 import '../design/analog198x.dart';
 import '../features/playback/analog_sound_console.dart';
+import '../features/culture/experience_198x_page.dart';
 import '../features/device_music/device_music_service.dart';
 import '../features/device_music/device_music_track.dart';
 import '../features/device_music/device_music_projection.dart';
@@ -3594,6 +3595,14 @@ class _PlayerScreenState extends State<_PlayerScreen> {
     );
   }
 
+  Future<void> _open198xExperience(BuildContext routeContext) async {
+    final track = _metrics.trackTitle ?? _manifest?.title;
+    final artist = _manifest?.artistName;
+    await Navigator.of(routeContext).push(MaterialPageRoute<void>(
+      builder: (_) => Wz198xExperiencePage(currentTrack: track, currentArtist: artist),
+    ));
+  }
+
   Future<void> _open198xSoundConsole(BuildContext routeContext) async {
     await Navigator.of(routeContext).push(MaterialPageRoute<void>(
       builder: (_) => Wz198xSoundConsole(
@@ -3707,6 +3716,8 @@ class _PlayerScreenState extends State<_PlayerScreen> {
                 ? () => _open198xSoundConsole(sheetContext) : null,
               soundProfileLabel: _selectedAudioEffectProfile.label,
               soundStatusLabel: _nativeAudioEffectStatus.label,
+              onOpen198xExperience: widget.themeConfig.isAnalog
+                ? () => _open198xExperience(sheetContext) : null,
               shuffleEnabled: _shuffleEnabled,
               repeatMode: _repeatMode,
               sleepTimerActive: _sleepTimerDeadline != null,
@@ -3764,6 +3775,10 @@ class _PlayerScreenState extends State<_PlayerScreen> {
             onPlayPause: _playPause,
             controlsDisabled: _playerDisabled,
           ),
+          if (widget.themeConfig.isAnalog && !_developerMode) ...[
+            const SizedBox(height: WzSpacing.xl),
+            Wz198xCultureEntry(onOpen: () => _open198xExperience(context)),
+          ],
           if (_deviceMusicTracks.isNotEmpty) ...[
             const SizedBox(height: WzSpacing.xl),
             WzHomeFreshDeviceSection(

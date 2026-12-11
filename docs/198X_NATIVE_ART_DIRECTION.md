@@ -45,3 +45,11 @@ Stage 02 implementation: distinct archive, search, tapes, play program, offline 
 - The existing ten-point Custom EQ uses an original instrument-style gain graph, explicit draft/apply and calculated preamp headroom. This graph depicts requested settings, not a live spectrum or measured frequency response. Android still maps those points onto the available hardware bands.
 - Native custom curve acknowledgement is forwarded to app state without a second native apply. ReplayGain, mono, channel balance and crossfade reuse the original controls and native methods; failed balance changes restore the last confirmed value. Balance commits on slider release rather than during drag. No unsupported-control writes after unsuccessful initial reads.
 - No new DSP algorithms, virtual tape saturation, amplitude meters, new permissions or external assets. Actual acoustic behavior, hardware-dependent EQ mapping, sound quality, latency and lifecycle behavior remain Android device acceptance gates.
+
+
+## Stage 05 / The Night We Never Lived
+The independent 198X cultural series is accessible from the analog Home and Now Playing screens. It is optional and does not change library, playback, navigation tabs or existing editions.
+
+Memory Tapes: a guided listen/name/keep ritual, title and optional private note, an optional explicit snapshot of the current track and artist label, and three original cassette-sleeve palettes. Bounded local archive (60 items, no automatic eviction), persistence, reopen and confirmed deletion. The note and any audio are excluded from cover and public caption. The archive is app-local preferences, not encrypted; Android backup is already disabled by the host. Exported files or copied text are outside the archive's deletion control.
+
+PNG export uses the existing Android Storage Access Framework document picker with a bounded binary payload; no new permissions, source audio or external service. Cancellation does not affect the saved memory. This is a consumer in-app experience, not an actual venue, ticket, commissioned sponsor campaign, recorded sound installation or partner agreement. The physical movement-to-sound installation, fabrication, event production and any branded deployment need separate implementation and approval. No logos, names or claims of Red Bull/In Your Shoe sponsorship are used in app.
