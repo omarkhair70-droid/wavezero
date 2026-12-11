@@ -29,3 +29,11 @@ Bang & Olufsen Beocenter 9000 (1986) for restrained metal/glass, clear primary c
 These are historical design references only. Original glyphs, instrument panels and index rows are painted by Flutter. No third-party brand graphics, copyrighted photographs, music, or logos are bundled.
 
 Stage 02 implementation: distinct archive, search, tapes, play program, offline archive, storage bank, listening log and control panel visual compositions. Shared controls, glass panels, choice chips, input shapes, original vector glyphs and empty-state readouts respond to the persisted 198X edition. Existing route and callback ownership is retained. Device Music remains the existing library source, not a parallel data store. Developer and specialist surfaces still need individual review; stage 02 is not a production visual lock.
+
+
+## Stage 03 / Analog interaction and motion
+- Mechanical keys: stable touch target, 72 ms press / 125 ms release, 2 dp travel, focus ring, immediate disabled and cancellation handling; no second playback command. Existing action callbacks remain authoritative.
+- Cassette reels: original vector mechanism derived from native playback position. Interpolates only a small forward sample change while playing, snaps on discontinuities, and freezes when native position is stationary. Tape-fill illustration uses known duration/progress, not real tape geometry. No invented VU, waveform or audio amplitude.
+- Native transport clock with elapsed/duration values and an explicit unknown duration; seek retains the original Slider callbacks and accessible time formatting.
+- Consumer page entrance: 210 ms single-child fade/slide, not two live playback surfaces. Reduced-motion/accessibility settings disable decorative travel and reel rotation. Other presets remain on their existing motion system.
+- Physical haptic feel, animation smoothness on Android, real audio and lifecycle performance still require device acceptance. No native audio engine, playback permissions, track ownership, or release identity changes.

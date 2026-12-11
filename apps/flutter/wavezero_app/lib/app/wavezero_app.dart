@@ -44,6 +44,7 @@ import '../features/cloud_vault/cloud_vault_models.dart';
 import '../features/cloud_vault/cloud_vault_service.dart';
 import '../features/cloud_vault/cloud_vault_page.dart';
 import '../design/wavezero_design_system.dart';
+import '../design/analog198x.dart';
 import '../features/device_music/device_music_service.dart';
 import '../features/device_music/device_music_track.dart';
 import '../features/device_music/device_music_projection.dart';
@@ -4361,7 +4362,9 @@ class _PlayerScreenState extends State<_PlayerScreen> {
                     onLogoLongPress: _toggleAppMode,
                     onOpenSettings: () => _navigateTo(WzAppTab.settings),
                   ),
-                  Expanded(child: currentPage),
+                  Expanded(child: widget.themeConfig.isAnalog && !_developerMode
+                      ? Wz198xPageMotion(destination: currentTab, child: currentPage)
+                      : currentPage),
                 ],
               ),
             ),

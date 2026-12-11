@@ -108,7 +108,7 @@ class _WzConsumerNowPlayingPageState extends State<WzConsumerNowPlayingPage> {
           onPointerUp: _onPointerEnd,
           onPointerCancel: _onPointerEnd,
           child: AnimatedContainer(
-            duration: _dragPointer == null
+            duration: _dragPointer == null && !(Wz198x.active(context) && Wz198xMotion.reduced(context))
                 ? const Duration(milliseconds: 180)
                 : Duration.zero,
             curve: Curves.easeOutCubic,
@@ -243,6 +243,8 @@ class WzConsumerPlayerSurface extends StatelessWidget {
         if (Wz198x.active(context))
           Center(child: Wz198xTapeFrame(
             playing: metrics.isPlaying,
+            positionMs: metrics.currentPositionMs,
+            durationMs: durationMs,
             artwork: WzArtwork(artworkUrl: manifest?.artworkUrl, size: 260,
               trackId: manifest?.trackId, title: manifest?.title, artist: manifest?.artistName),
           ))
@@ -621,11 +623,11 @@ class _SculptedProgressState extends State<_SculptedProgress>
     children: [
       SliderTheme(
         data: SliderTheme.of(context).copyWith(
-          trackHeight: 3.4,
-          activeTrackColor: WzColors.textPrimary,
-          inactiveTrackColor: WzColors.border,
-          thumbColor: Colors.white,
-          overlayColor: WzColors.accent.withValues(alpha: 0.08),
+          trackHeight: Wz198x.active(context) ? 5 : 3.4,
+          activeTrackColor: Wz198x.active(context) ? Wz198x.oxide : WzColors.textPrimary,
+          inactiveTrackColor: Wz198x.active(context) ? Wz198x.metal : WzColors.border,
+          thumbColor: Wz198x.active(context) ? Wz198x.graphite : Colors.white,
+          overlayColor: Wz198x.active(context) ? Wz198x.oxide.withValues(alpha: .12) : WzColors.accent.withValues(alpha: 0.08),
           thumbShape: const RoundSliderThumbShape(
             enabledThumbRadius: 7,
             elevation: 4,
@@ -634,6 +636,9 @@ class _SculptedProgressState extends State<_SculptedProgress>
         ),
         child: Slider(
           value: _displayValue,
+          semanticFormatterCallback: Wz198x.active(context) && widget.durationMs != null && widget.durationMs! > 0
+            ? (value) => Wz198xTransportClock.format((value * widget.durationMs!).round())
+            : null,
           onChanged: widget.onChanged == null
               ? null
               : (value) {
@@ -654,7 +659,9 @@ class _SculptedProgressState extends State<_SculptedProgress>
                 },
         ),
       ),
-      Row(
+      if (Wz198x.active(context))
+        Wz198xTransportClock(positionMs: _displayPositionMs, durationMs: widget.durationMs)
+      else Row(
         children: [
           Text(_formatTime(_displayPositionMs), style: WzText.caption),
           const Spacer(),

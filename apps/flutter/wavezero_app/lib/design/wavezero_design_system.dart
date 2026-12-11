@@ -372,9 +372,9 @@ class _WzPressableSurfaceState extends State<WzPressableSurface> {
 
   @override
   Widget build(BuildContext context) => AnimatedScale(
-        duration: WzMotion.fast,
+        duration: Wz198x.active(context) && Wz198xMotion.reduced(context) ? Duration.zero : WzMotion.fast,
         curve: WzMotion.pressCurve,
-        scale: _pressed ? 0.982 : 1,
+        scale: _pressed && !(Wz198x.active(context) && Wz198xMotion.reduced(context)) ? 0.982 : 1,
         child: DecoratedBox(
           decoration: widget.decoration ?? (Wz198x.active(context) ? Wz198x.plate() : WzSurface.sculpted()),
           child: Material(
@@ -436,22 +436,13 @@ class WzSculptedIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (Wz198x.active(context)) {
-      final control = Semantics(button: true, enabled: onPressed != null,
-        selected: selected, label: tooltip,
-        child: SizedBox(width: size, height: size,
-          child: Material(
-            color: selected ? Wz198x.graphite : Wz198x.face,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5),
-              side: BorderSide(color: selected ? Wz198x.oxide : Wz198x.rule)),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(5), onTap: onPressed,
-              child: Center(child: Wz198xGlyph(icon: icon, size: iconSize,
-                color: onPressed == null ? Wz198x.rule : selected ? Wz198x.amber : Wz198x.ink)),
-            ),
-          ),
+      return SizedBox(width: size, height: size,
+        child: Wz198xMechanicalKey(label: tooltip, onPressed: onPressed,
+          selected: selected,
+          child: Center(child: Wz198xGlyph(icon: icon, size: iconSize,
+            color: onPressed == null ? Wz198x.rule : selected ? Wz198x.amber : Wz198x.ink)),
         ),
       );
-      return tooltip == null ? control : Tooltip(message: tooltip!, child: control);
     }
     final button = SizedBox(
       width: size,
