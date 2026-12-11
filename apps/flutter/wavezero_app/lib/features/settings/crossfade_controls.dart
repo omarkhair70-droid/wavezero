@@ -18,6 +18,7 @@ class _WzCrossfadeControlsState extends State<WzCrossfadeControls> {
 
   int _durationMs = 0;
   bool _busy = true;
+  bool _available = false;
   String _status = 'Reading transition settings…';
 
   @override
@@ -31,8 +32,9 @@ class _WzCrossfadeControlsState extends State<WzCrossfadeControls> {
       final result = await _channel.invokeMapMethod<Object?, Object?>('crossfadeStatus');
       if (!mounted) return;
       setState(() {
+        _available = result?['durationMs'] is num;
         _durationMs = _readDuration(result);
-        _status = _statusText(result);
+        _status = _available ? _statusText(result) : 'Native crossfade status is unavailable.';
         _busy = false;
       });
     } on MissingPluginException {
@@ -54,7 +56,7 @@ class _WzCrossfadeControlsState extends State<WzCrossfadeControls> {
   }
 
   Future<void> _setDuration(int durationMs) async {
-    if (_busy || !_durationsMs.contains(durationMs)) return;
+    if (_busy || !_available || !_durationsMs.contains(durationMs)) return;
     final previous = _durationMs;
     setState(() {
       _busy = true;
@@ -68,8 +70,8 @@ class _WzCrossfadeControlsState extends State<WzCrossfadeControls> {
       );
       if (!mounted) return;
       setState(() {
-        _durationMs = _readDuration(result);
-        _status = _statusText(result);
+        _durationMs = result?['durationMs'] is num ? _readDuration(result) : previous;
+        _status = result?['durationMs'] is num ? _statusText(result) : 'Native crossfade change was not confirmed.';
       });
     } on MissingPluginException {
       if (mounted) {
@@ -125,7 +127,7 @@ class _WzCrossfadeControlsState extends State<WzCrossfadeControls> {
                   (duration) => ChoiceChip(
                     label: Text(_label(duration)),
                     selected: _durationMs == duration,
-                    onSelected: _busy ? null : (_) => unawaited(_setDuration(duration)),
+                    onSelected: _busy || !_available ? null : (_) => unawaited(_setDuration(duration)),
                   ),
                 )
                 .toList(growable: false),

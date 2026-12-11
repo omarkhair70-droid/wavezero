@@ -45,6 +45,7 @@ import '../features/cloud_vault/cloud_vault_service.dart';
 import '../features/cloud_vault/cloud_vault_page.dart';
 import '../design/wavezero_design_system.dart';
 import '../design/analog198x.dart';
+import '../features/playback/analog_sound_console.dart';
 import '../features/device_music/device_music_service.dart';
 import '../features/device_music/device_music_track.dart';
 import '../features/device_music/device_music_projection.dart';
@@ -1849,9 +1850,7 @@ class _PlayerScreenState extends State<_PlayerScreen> {
     if (!mounted) return;
     setState(() {
       _selectedAudioEffectProfile = profile;
-      _nativeAudioEffectStatus = profile == AudioEffectProfile.off
-          ? NativeAudioEffectStatus.off
-          : NativeAudioEffectStatus.pending;
+      _nativeAudioEffectStatus = NativeAudioEffectStatus.pending;
       _lastAudioEffectApplyResult = profile == AudioEffectProfile.off
           ? 'Turning audio effects off to preserve original playback.'
           : 'Applying ${profile.label} to native playback bridge...';
@@ -3595,6 +3594,48 @@ class _PlayerScreenState extends State<_PlayerScreen> {
     );
   }
 
+  Future<void> _open198xSoundConsole(BuildContext routeContext) async {
+    await Navigator.of(routeContext).push(MaterialPageRoute<void>(
+      builder: (_) => Wz198xSoundConsole(
+        initialProfile: _selectedAudioEffectProfile,
+        initialResult: AudioEffectApplyResult(status: _nativeAudioEffectStatus,
+          message: _lastAudioEffectApplyResult),
+        onProfileChanged: (profile) async {
+          // The app owns the existing persisted profile and native bridge.
+          await _applyAudioEffectProfile(profile, persist: true);
+          return AudioEffectApplyResult(status: _nativeAudioEffectStatus,
+            message: _lastAudioEffectApplyResult);
+        },
+        onCustomResult: (result) async {
+          if (!mounted) return;
+          setState(() {
+            _selectedAudioEffectProfile = AudioEffectProfile.custom;
+            _nativeAudioEffectStatus = result.status;
+            _lastAudioEffectApplyResult = result.message;
+          });
+          await _persist198xCustomSelection();
+        },
+        onRefresh: () async {
+          final result = await widget.playbackBridge.audioEffectStatus();
+          if (mounted) setState(() {
+            _nativeAudioEffectStatus = result.status;
+            _lastAudioEffectApplyResult = result.message;
+          });
+          return result;
+        },
+      ),
+    ));
+  }
+
+  Future<void> _persist198xCustomSelection() async {
+    try {
+      await _audioEffectPreferences.save(AudioEffectProfile.custom);
+    } catch (_) {
+      if (mounted) setState(() => _lastAudioEffectApplyResult =
+        'Native custom curve selected; profile preference could not be saved.');
+    }
+  }
+
   Future<void> _showPremiumPlayerSheet() async {
     if (_manifest == null && _metrics.trackTitle == null) return;
 
@@ -3662,6 +3703,10 @@ class _PlayerScreenState extends State<_PlayerScreen> {
                   ? null
                   : () => _addToQueue(currentTrack),
               onOpenQueue: _showQueueSheet,
+              onOpenSoundConsole: widget.themeConfig.isAnalog
+                ? () => _open198xSoundConsole(sheetContext) : null,
+              soundProfileLabel: _selectedAudioEffectProfile.label,
+              soundStatusLabel: _nativeAudioEffectStatus.label,
               shuffleEnabled: _shuffleEnabled,
               repeatMode: _repeatMode,
               sleepTimerActive: _sleepTimerDeadline != null,
@@ -4278,6 +4323,7 @@ class _PlayerScreenState extends State<_PlayerScreen> {
     final settingsPage = WzConsumerSettingsPage(
       themeConfig: widget.themeConfig,
       onThemeConfigChanged: widget.onThemeConfigChanged,
+      onOpenSoundConsole: widget.themeConfig.isAnalog ? () => _open198xSoundConsole(context) : null,
       onBack: () => _navigateBack(fallback: WzAppTab.home),
       preferredAudioQuality: _preferredAudioQuality,
       onQualityChanged: (quality) => setState(() {

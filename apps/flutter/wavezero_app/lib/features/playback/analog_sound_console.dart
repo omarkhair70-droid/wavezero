@@ -1,0 +1,228 @@
+import 'package:flutter/material.dart';
+
+import '../../audio/audio_effects.dart';
+import '../../design/analog198x.dart';
+import '../../design/wavezero_design_system.dart';
+import '../settings/crossfade_controls.dart';
+import '../settings/settings_page.dart'
+    show WzLoudnessNormalizationTile, WzChannelAudioControls;
+import 'custom_equalizer_page.dart';
+
+/// Consumer-facing interface over the existing native audio engine.
+/// Requested profile and native result are deliberately separate.
+class Wz198xSoundConsole extends StatefulWidget {
+  const Wz198xSoundConsole({
+    super.key,
+    required this.initialProfile,
+    required this.initialResult,
+    required this.onProfileChanged,
+    required this.onCustomResult,
+    required this.onRefresh,
+  });
+  final AudioEffectProfile initialProfile;
+  final AudioEffectApplyResult initialResult;
+  final Future<AudioEffectApplyResult> Function(AudioEffectProfile)
+      onProfileChanged;
+  final Future<void> Function(AudioEffectApplyResult) onCustomResult;
+  final Future<AudioEffectApplyResult> Function() onRefresh;
+  @override
+  State<Wz198xSoundConsole> createState() => _Wz198xSoundConsoleState();
+}
+
+class _Wz198xSoundConsoleState extends State<Wz198xSoundConsole> {
+  late AudioEffectProfile _profile = widget.initialProfile;
+  late AudioEffectApplyResult _result = widget.initialResult;
+  bool _busy = false;
+
+  Future<void> _select(AudioEffectProfile profile) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final result = await widget.onProfileChanged(profile);
+      if (!mounted) return;
+      setState(() {
+        _profile = profile;
+        _result = result;
+      });
+    } catch (_) {
+      if (mounted)
+        setState(() => _result =
+            AudioEffectApplyResult.failed('Could not change audio profile.'));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _refresh() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final result = await widget.onRefresh();
+      if (mounted) setState(() => _result = result);
+    } catch (_) {
+      if (mounted)
+        setState(() => _result = AudioEffectApplyResult.failed(
+            'Could not read native audio status.'));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _openCustom() async {
+    if (_busy) return;
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => WzCustomEqualizerPage(
+        onActivated: () {},
+        onNativeResult: (result) async {
+          await widget.onCustomResult(result);
+          if (mounted)
+            setState(() {
+              _profile = AudioEffectProfile.custom;
+              _result = result;
+            });
+        },
+      ),
+    ));
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: Wz198x.paper,
+        appBar: AppBar(
+            backgroundColor: Wz198x.paper, title: const Text('Sound Console')),
+        body: SafeArea(
+            child: ListView(
+          padding: const EdgeInsets.fromLTRB(18, 8, 18, 32),
+          children: [
+            const Wz198xModule(
+                code: '09 / SOUND CONSOLE',
+                title: 'The sound is yours.',
+                subtitle:
+                    'A listening instrument. Shape the sound, not the recording.',
+                icon: Icons.tune_rounded),
+            const SizedBox(height: 14),
+            WzGlassCard(
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                  Row(children: [
+                    const Expanded(
+                        child: Text('TONE / PROFILE', style: Wz198x.label)),
+                    WzSculptedIconButton(
+                        icon: Icons.refresh_rounded,
+                        tooltip: 'Refresh native status',
+                        onPressed: _busy ? null : _refresh,
+                        size: 44),
+                  ]),
+                  const SizedBox(height: 9),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: Wz198x.screen(),
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('REQUESTED / ${_profile.label.toUpperCase()}',
+                              style: Wz198x.display),
+                          const SizedBox(height: 7),
+                          Text(
+                              _busy
+                                  ? 'ENGINE / READING'
+                                  : 'ENGINE / ${_result.status.label.toUpperCase()}',
+                              style: Wz198x.display
+                                  .copyWith(fontSize: 16, letterSpacing: .4)),
+                          const SizedBox(height: 6),
+                          Text(_result.message,
+                              style: const TextStyle(
+                                  color: Color(0xFFF3E6CA),
+                                  fontSize: 12,
+                                  height: 1.35)),
+                        ]),
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(spacing: 8, runSpacing: 8, children: [
+                    for (final p in AudioEffectProfile.values
+                        .where((p) => p != AudioEffectProfile.custom))
+                      ChoiceChip(
+                          label: Text(p.shortLabel),
+                          selected: p == _profile,
+                          onSelected: _busy ? null : (_) => _select(p)),
+                  ]),
+                  const SizedBox(height: 12),
+                  Text(_profile.description,
+                      style: const TextStyle(
+                          color: Wz198x.muted, fontSize: 12, height: 1.4)),
+                  const SizedBox(height: 12),
+                  if (_profile != AudioEffectProfile.custom &&
+                      _profile != AudioEffectProfile.off)
+                    _ToneRegisters(profile: _profile),
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                      onPressed: _busy ? null : _openCustom,
+                      icon: const Icon(Icons.tune_rounded),
+                      label: const Text('Tune Custom EQ')),
+                  const SizedBox(height: 5),
+                  if (_profile != AudioEffectProfile.off)
+                    OutlinedButton(
+                        onPressed: _busy
+                            ? null
+                            : () => _select(AudioEffectProfile.off),
+                        child: const Text('Off / Original')),
+                  const Text(
+                      'Off disables native EQ. Other output controls keep their own settings.',
+                      style: TextStyle(color: Wz198x.muted, fontSize: 11)),
+                ])),
+            const SizedBox(height: 16),
+            const WzGlassCard(
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                  Text('10 / OUTPUT STAGE', style: Wz198x.label),
+                  SizedBox(height: 12),
+                  WzLoudnessNormalizationTile(),
+                  Divider(height: 28),
+                  WzChannelAudioControls(),
+                ])),
+            const SizedBox(height: 16),
+            const WzGlassCard(
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                  Text('11 / TAPE HANDOFF', style: Wz198x.label),
+                  SizedBox(height: 12),
+                  WzCrossfadeControls(),
+                ])),
+          ],
+        )),
+      );
+}
+
+/// Requested preset registers are configuration, never measured audio levels.
+class _ToneRegisters extends StatelessWidget {
+  const _ToneRegisters({required this.profile});
+  final AudioEffectProfile profile;
+  @override
+  Widget build(BuildContext context) =>
+      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const Text('REQUESTED GAINS / dB', style: Wz198x.label),
+        const SizedBox(height: 7),
+        for (final entry in <(String, double)>[
+          ('LOW', profile.bassGainDb),
+          ('MID', profile.midGainDb),
+          ('HIGH', profile.trebleGainDb),
+          ('PREAMP', profile.preampGainDb),
+        ])
+          Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                decoration: Wz198x.indexRow(),
+                child: Row(children: [
+                  Expanded(child: Text(entry.$1, style: Wz198x.label)),
+                  Text(
+                      '${entry.$2 > 0 ? '+' : ''}${entry.$2.toStringAsFixed(1)}',
+                      style: Wz198x.display.copyWith(color: Wz198x.ink)),
+                ]),
+              )),
+      ]);
+}

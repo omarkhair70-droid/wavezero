@@ -37,3 +37,11 @@ Stage 02 implementation: distinct archive, search, tapes, play program, offline 
 - Native transport clock with elapsed/duration values and an explicit unknown duration; seek retains the original Slider callbacks and accessible time formatting.
 - Consumer page entrance: 210 ms single-child fade/slide, not two live playback surfaces. Reduced-motion/accessibility settings disable decorative travel and reel rotation. Other presets remain on their existing motion system.
 - Physical haptic feel, animation smoothness on Android, real audio and lifecycle performance still require device acceptance. No native audio engine, playback permissions, track ownership, or release identity changes.
+
+
+## Stage 04 / Signature listening experience
+- The 198X edition exposes a Sound Console through both Now Playing and consumer Settings. The older editions keep their existing surface.
+- Profile selection uses the app-owned persisted profile and the existing native playback bridge. Requested settings are labeled separately from applied, pending, unsupported, and failed native results.
+- The existing ten-point Custom EQ uses an original instrument-style gain graph, explicit draft/apply and calculated preamp headroom. This graph depicts requested settings, not a live spectrum or measured frequency response. Android still maps those points onto the available hardware bands.
+- Native custom curve acknowledgement is forwarded to app state without a second native apply. ReplayGain, mono, channel balance and crossfade reuse the original controls and native methods; failed balance changes restore the last confirmed value. Balance commits on slider release rather than during drag. No unsupported-control writes after unsuccessful initial reads.
+- No new DSP algorithms, virtual tape saturation, amplitude meters, new permissions or external assets. Actual acoustic behavior, hardware-dependent EQ mapping, sound quality, latency and lifecycle behavior remain Android device acceptance gates.

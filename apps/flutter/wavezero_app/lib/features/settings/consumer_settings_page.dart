@@ -29,6 +29,7 @@ class WzConsumerSettingsPage extends StatelessWidget {
     required this.legalTracks,
     this.themeConfig,
     this.onThemeConfigChanged,
+    this.onOpenSoundConsole,
   });
 
   final VoidCallback onBack;
@@ -46,6 +47,7 @@ class WzConsumerSettingsPage extends StatelessWidget {
   final List<CatalogTrackSummary> legalTracks;
   final WzThemeConfig? themeConfig;
   final ValueChanged<WzThemeConfig>? onThemeConfigChanged;
+  final VoidCallback? onOpenSoundConsole;
 
   @override
   Widget build(BuildContext context) => WzPageScaffold(
@@ -95,6 +97,12 @@ class WzConsumerSettingsPage extends StatelessWidget {
           _SettingsGroup(
             title: 'Audio',
             children: [
+              if (Wz198x.active(context) && onOpenSoundConsole != null) ...[
+                _SettingsActionRow(icon: Icons.tune_rounded, title: 'Sound Console',
+                  subtitle: 'Equalizer, channel output and listening controls.',
+                  onTap: onOpenSoundConsole),
+                const _SettingsDivider(),
+              ],
               _SettingsChoiceRow(
                 icon: Icons.headphones_rounded,
                 title: 'Audio quality',
@@ -117,11 +125,13 @@ class WzConsumerSettingsPage extends StatelessWidget {
                       .toList(growable: false),
                 ),
               ),
-              const _SettingsDivider(),
-              const Padding(
-                padding: EdgeInsets.fromLTRB(14, 13, 14, 14),
-                child: WzCrossfadeControls(),
-              ),
+              if (!Wz198x.active(context) || onOpenSoundConsole == null) ...[
+                const _SettingsDivider(),
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(14, 13, 14, 14),
+                  child: WzCrossfadeControls(),
+                ),
+              ],
             ],
           ),
           const SizedBox(height: 20),

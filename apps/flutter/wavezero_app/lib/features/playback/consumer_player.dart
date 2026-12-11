@@ -199,6 +199,7 @@ class WzConsumerPlayerSurface extends StatelessWidget {
     required this.onShuffleChanged,
     required this.onCycleRepeatMode,
     required this.onOpenSleepTimer,
+    this.onOpenSoundConsole, this.soundProfileLabel, this.soundStatusLabel,
   });
 
   final PlaybackMetrics metrics;
@@ -227,6 +228,9 @@ class WzConsumerPlayerSurface extends StatelessWidget {
   final ValueChanged<bool> onShuffleChanged;
   final VoidCallback onCycleRepeatMode;
   final VoidCallback onOpenSleepTimer;
+  final VoidCallback? onOpenSoundConsole;
+  final String? soundProfileLabel;
+  final String? soundStatusLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -347,6 +351,20 @@ class WzConsumerPlayerSurface extends StatelessWidget {
             ),
           ],
         ),
+        if (Wz198x.active(context) && onOpenSoundConsole != null) ...[
+          const SizedBox(height: 20),
+          WzGlassCard(child: Row(children: [
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,children: [
+              const Text('OUTPUT / SOUND CONSOLE', style: Wz198x.label),
+              const SizedBox(height: 6),
+              Text(soundProfileLabel ?? 'Audio profile', style: WzText.sectionTitle),
+              Text('ENGINE / ${(soundStatusLabel ?? 'unknown').toUpperCase()}',
+                style: Wz198x.display.copyWith(color: Wz198x.oxide, letterSpacing: .3)),
+            ])),
+            const SizedBox(width: 8),
+            Wz198xKey(icon: Icons.tune_rounded, label: 'Sound Console', onPressed: onOpenSoundConsole),
+          ])),
+        ],
         const SizedBox(height: 24),
         WzLocalLyricsPanel(
           trackId: manifest?.trackId ?? metrics.currentTrackId,

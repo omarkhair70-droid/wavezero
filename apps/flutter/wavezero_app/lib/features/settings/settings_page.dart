@@ -242,9 +242,9 @@ class WzSettingsPage extends StatelessWidget {
                 const SizedBox(height: WzSpacing.xs),
                 Text('Off / Original disables native EQ completely. $lastAudioEffectApplyResult', maxLines: 3, overflow: TextOverflow.ellipsis, style: WzText.caption),
                 const SizedBox(height: WzSpacing.md),
-                const _WzLoudnessNormalizationTile(),
+                const WzLoudnessNormalizationTile(),
                 const SizedBox(height: WzSpacing.md),
-                const _WzChannelAudioControls(),
+                const WzChannelAudioControls(),
               ],
             ),
           ),
@@ -434,16 +434,17 @@ class WzSettingsPage extends StatelessWidget {
 }
 
 
-class _WzLoudnessNormalizationTile extends StatefulWidget {
-  const _WzLoudnessNormalizationTile();
+class WzLoudnessNormalizationTile extends StatefulWidget {
+  const WzLoudnessNormalizationTile({super.key});
 
   @override
-  State<_WzLoudnessNormalizationTile> createState() => _WzLoudnessNormalizationTileState();
+  State<WzLoudnessNormalizationTile> createState() => _WzLoudnessNormalizationTileState();
 }
 
-class _WzLoudnessNormalizationTileState extends State<_WzLoudnessNormalizationTile> {
+class _WzLoudnessNormalizationTileState extends State<WzLoudnessNormalizationTile> {
   static const MethodChannel _channel = MethodChannel('wavezero/playback');
   bool _enabled = false;
+  bool _available = false;
   bool _busy = true;
   String _message = 'Reading ReplayGain normalization status…';
 
@@ -458,9 +459,9 @@ class _WzLoudnessNormalizationTileState extends State<_WzLoudnessNormalizationTi
       final result = await _channel.invokeMapMethod<Object?, Object?>('loudnessNormalizationStatus');
       if (!mounted) return;
       setState(() {
+        _available = result?['loudnessNormalizationEnabled'] is bool;
         _enabled = result?['loudnessNormalizationEnabled'] == true;
-        _message = (result?['loudnessNormalizationMessage'] as String?) ??
-            'ReplayGain normalization is ready.';
+        _message = !_available ? 'Native normalization status is unavailable.' : (result?['loudnessNormalizationMessage'] as String?) ?? 'ReplayGain normalization is ready.';
         _busy = false;
       });
     } on MissingPluginException {
@@ -477,7 +478,7 @@ class _WzLoudnessNormalizationTileState extends State<_WzLoudnessNormalizationTi
   }
 
   Future<void> _setEnabled(bool enabled) async {
-    if (_busy) return;
+    if (_busy || !_available) return;
     setState(() {
       _busy = true;
       _enabled = enabled;
@@ -490,9 +491,9 @@ class _WzLoudnessNormalizationTileState extends State<_WzLoudnessNormalizationTi
       );
       if (!mounted) return;
       setState(() {
-        _enabled = result?['loudnessNormalizationEnabled'] == true;
-        _message = (result?['loudnessNormalizationMessage'] as String?) ??
-            (_enabled ? 'ReplayGain normalization is on.' : 'Loudness normalization is off.');
+        final actual = result?['loudnessNormalizationEnabled'];
+        _enabled = actual is bool ? actual : !enabled;
+        _message = actual is! bool ? 'Native normalization change was not confirmed.' : (result?['loudnessNormalizationMessage'] as String?) ?? (_enabled ? 'ReplayGain normalization is on.' : 'Loudness normalization is off.');
       });
     } on MissingPluginException {
       if (mounted) setState(() {
@@ -518,7 +519,7 @@ class _WzLoudnessNormalizationTileState extends State<_WzLoudnessNormalizationTi
             title: const Text('Loudness normalization'),
             subtitle: const Text('Uses ReplayGain tags when tracks provide them. Untagged music stays at its original level.'),
             value: _enabled,
-            onChanged: _busy ? null : (value) => unawaited(_setEnabled(value)),
+            onChanged: _busy || !_available ? null : (value) => unawaited(_setEnabled(value)),
           ),
           Text(_message, maxLines: 2, overflow: TextOverflow.ellipsis, style: WzText.caption),
         ],
@@ -526,20 +527,22 @@ class _WzLoudnessNormalizationTileState extends State<_WzLoudnessNormalizationTi
 }
 
 
-class _WzChannelAudioControls extends StatefulWidget {
-  const _WzChannelAudioControls();
+class WzChannelAudioControls extends StatefulWidget {
+  const WzChannelAudioControls({super.key});
 
   @override
-  State<_WzChannelAudioControls> createState() => _WzChannelAudioControlsState();
+  State<WzChannelAudioControls> createState() => _WzChannelAudioControlsState();
 }
 
-class _WzChannelAudioControlsState extends State<_WzChannelAudioControls> {
+class _WzChannelAudioControlsState extends State<WzChannelAudioControls> {
   static const MethodChannel _channel = MethodChannel('wavezero/playback');
   double _balance = 0;
   bool _mono = false;
   bool _loading = true;
+  bool _available = false;
   bool _monoBusy = false;
-  Timer? _balanceDebounce;
+  bool _balanceBusy = false;
+  double _confirmedBalance = 0;
   String _status = 'Reading channel controls…';
 
   @override
@@ -548,11 +551,6 @@ class _WzChannelAudioControlsState extends State<_WzChannelAudioControls> {
     unawaited(_load());
   }
 
-  @override
-  void dispose() {
-    _balanceDebounce?.cancel();
-    super.dispose();
-  }
 
   Future<void> _load() async {
     try {
@@ -560,9 +558,11 @@ class _WzChannelAudioControlsState extends State<_WzChannelAudioControls> {
       if (!mounted) return;
       final rawBalance = result?['balance'];
       setState(() {
+        _available = rawBalance is num && result?['mono'] is bool;
         _balance = rawBalance is num ? rawBalance.toDouble().clamp(-1.0, 1.0).toDouble() : 0;
+        _confirmedBalance = _balance;
         _mono = result?['mono'] == true;
-        _status = _processorStatus(result);
+        _status = _available ? _processorStatus(result) : 'Native channel status is unavailable.';
         _loading = false;
       });
     } on MissingPluginException {
@@ -580,13 +580,11 @@ class _WzChannelAudioControlsState extends State<_WzChannelAudioControls> {
 
   void _onBalanceChanged(double value) {
     setState(() => _balance = value);
-    _balanceDebounce?.cancel();
-    _balanceDebounce = Timer(const Duration(milliseconds: 80), () {
-      unawaited(_persistBalance(value));
-    });
   }
 
   Future<void> _persistBalance(double value) async {
+    if (_balanceBusy || !_available) return;
+    setState(() => _balanceBusy = true);
     try {
       final result = await _channel.invokeMapMethod<Object?, Object?>(
         'setChannelBalance',
@@ -595,13 +593,16 @@ class _WzChannelAudioControlsState extends State<_WzChannelAudioControls> {
       if (!mounted) return;
       final rawBalance = result?['balance'];
       setState(() {
-        if (rawBalance is num) _balance = rawBalance.toDouble().clamp(-1.0, 1.0).toDouble();
-        _status = _processorStatus(result);
+        if (rawBalance is num) _confirmedBalance = rawBalance.toDouble().clamp(-1.0, 1.0).toDouble();
+        _balance = _confirmedBalance;
+        _status = rawBalance is num ? _processorStatus(result) : 'Native balance was not confirmed.';
       });
     } on MissingPluginException {
-      if (mounted) setState(() => _status = 'Native channel controls are unavailable on this build.');
+      if (mounted) setState(() { _balance = _confirmedBalance; _status = 'Native channel controls are unavailable on this build.'; });
     } on PlatformException catch (error) {
-      if (mounted) setState(() => _status = error.message ?? 'Could not change balance.');
+      if (mounted) setState(() { _balance = _confirmedBalance; _status = error.message ?? 'Could not change balance.'; });
+    } finally {
+      if (mounted) setState(() => _balanceBusy = false);
     }
   }
 
@@ -618,8 +619,9 @@ class _WzChannelAudioControlsState extends State<_WzChannelAudioControls> {
       );
       if (!mounted) return;
       setState(() {
-        _mono = result?['mono'] == true;
-        _status = _processorStatus(result);
+        final actual = result?['mono'];
+        _mono = actual is bool ? actual : !enabled;
+        _status = actual is bool ? _processorStatus(result) : 'Native mono change was not confirmed.';
       });
     } on MissingPluginException {
       if (mounted) setState(() {
@@ -668,7 +670,8 @@ class _WzChannelAudioControlsState extends State<_WzChannelAudioControls> {
             divisions: 40,
             value: _balance,
             label: _balanceLabel,
-            onChanged: _loading ? null : _onBalanceChanged,
+            onChanged: _loading || !_available || _balanceBusy ? null : _onBalanceChanged,
+            onChangeEnd: _loading || !_available || _balanceBusy ? null : (value) => unawaited(_persistBalance(value)),
           ),
           const Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -683,7 +686,7 @@ class _WzChannelAudioControlsState extends State<_WzChannelAudioControls> {
             title: const Text('Mono output'),
             subtitle: const Text('Mixes left and right together, then sends the same signal to both stereo channels.'),
             value: _mono,
-            onChanged: _loading || _monoBusy ? null : (value) => unawaited(_setMono(value)),
+            onChanged: _loading || !_available || _monoBusy ? null : (value) => unawaited(_setMono(value)),
           ),
           Text(_status, maxLines: 2, overflow: TextOverflow.ellipsis, style: WzText.caption),
         ],
