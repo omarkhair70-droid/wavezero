@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../app/navigation/wavezero_navigation.dart';
+import '../../app/theme/wavezero_theme.dart';
 import '../../catalog/audio_quality.dart';
 import '../../catalog/catalog_track_manifest.dart';
 import '../../design/wavezero_design_system.dart';
@@ -25,6 +26,8 @@ class WzConsumerSettingsPage extends StatelessWidget {
     required this.onClearRecentSearches,
     required this.onClearListeningHistory,
     required this.legalTracks,
+    this.themeConfig,
+    this.onThemeConfigChanged,
   });
 
   final VoidCallback onBack;
@@ -40,6 +43,8 @@ class WzConsumerSettingsPage extends StatelessWidget {
   final VoidCallback? onClearRecentSearches;
   final VoidCallback? onClearListeningHistory;
   final List<CatalogTrackSummary> legalTracks;
+  final WzThemeConfig? themeConfig;
+  final ValueChanged<WzThemeConfig>? onThemeConfigChanged;
 
   @override
   Widget build(BuildContext context) => WzPageScaffold(
@@ -58,6 +63,28 @@ class WzConsumerSettingsPage extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 24),
+          if (themeConfig != null && onThemeConfigChanged != null) ...[
+            _SettingsGroup(
+              title: 'Appearance',
+              children: [
+                _SettingsChoiceRow(
+                  icon: Icons.tune_rounded,
+                  title: 'Listening system',
+                  subtitle: themeConfig!.themePreset.label,
+                  child: Wrap(
+                    spacing: 7, runSpacing: 7,
+                    children: WzThemePreset.values.map((preset) => ChoiceChip(
+                      label: Text(preset.label),
+                      selected: themeConfig!.themePreset == preset,
+                      onSelected: (_) => onThemeConfigChanged!(
+                        themeConfig!.copyWith(themePreset: preset)),
+                    )).toList(growable: false),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+          ],
           _SettingsGroup(
             title: 'Audio',
             children: [

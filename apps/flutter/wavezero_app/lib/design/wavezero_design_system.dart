@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'analog198x.dart';
 
 /// WaveZero's Porcelain design language.
 ///
@@ -285,7 +286,9 @@ class WzPanel extends StatelessWidget {
   Widget build(BuildContext context) => AnimatedContainer(
         duration: WzMotion.normal,
         curve: WzMotion.curve,
-        decoration: WzSurface.panel().copyWith(gradient: gradient),
+        decoration: Wz198x.active(context)
+            ? Wz198x.chassis().copyWith(gradient: gradient)
+            : WzSurface.panel().copyWith(gradient: gradient),
         child: Material(
           color: Colors.transparent,
           borderRadius: BorderRadius.circular(WzRadius.xl),
@@ -368,7 +371,7 @@ class _WzPressableSurfaceState extends State<WzPressableSurface> {
         curve: WzMotion.pressCurve,
         scale: _pressed ? 0.982 : 1,
         child: DecoratedBox(
-          decoration: widget.decoration ?? WzSurface.sculpted(),
+          decoration: widget.decoration ?? (Wz198x.active(context) ? Wz198x.chassis() : WzSurface.sculpted()),
           child: Material(
             color: Colors.transparent,
             borderRadius: BorderRadius.circular(widget.radius),

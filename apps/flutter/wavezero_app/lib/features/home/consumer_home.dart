@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../../app/theme/wavezero_theme.dart';
 import '../../catalog/catalog_track_manifest.dart';
 import '../../design/wavezero_design_system.dart';
+import '../../design/analog198x.dart';
 import '../../playback/playback_metrics.dart';
 import '../../shared/widgets/wavezero_artwork.dart';
 
@@ -15,7 +16,7 @@ class WzConsumerHomeHero extends StatelessWidget {
   final WzThemeConfig themeConfig;
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => themeConfig.isAnalog ? const Wz198xHomePanel() : Container(
         constraints: const BoxConstraints(minHeight: 148),
         decoration: BoxDecoration(
           gradient: const LinearGradient(
@@ -122,6 +123,16 @@ class WzConsumerNowCard extends StatelessWidget {
     final title = metrics.trackTitle ?? manifest?.title ?? 'Your music, when you are ready';
     final subtitle = manifest?.artistName ?? manifest?.subtitle ?? 'Choose something from Library';
     final hasTrack = metrics.trackTitle != null || manifest != null;
+    if (Wz198x.active(context)) {
+      return Wz198xPlaybackCard(
+        title: title, subtitle: subtitle, hasTrack: hasTrack,
+        isPlaying: metrics.isPlaying, progress: progressValue,
+        onOpen: hasTrack ? onOpen : null,
+        onPlayPause: controlsDisabled || !hasTrack ? null : onPlayPause,
+        artwork: WzArtwork(artworkUrl: manifest?.artworkUrl, size: 52,
+          trackId: manifest?.trackId, title: manifest?.title, artist: manifest?.artistName),
+      );
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

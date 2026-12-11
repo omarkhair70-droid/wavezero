@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../design/wavezero_design_system.dart';
+import '../../design/analog198x.dart';
 
-enum WzThemePreset { porcelain, warmLight, softBlue }
+enum WzThemePreset { porcelain, warmLight, softBlue, analog198x }
 
 enum WzAccentPreset { mistBlue, graphite, peach, sage }
 
@@ -24,14 +25,16 @@ class WzThemeConfig {
         accentPreset: accentPreset ?? this.accentPreset,
       );
 
-  Color get accent => switch (accentPreset) {
+  bool get isAnalog => themePreset == WzThemePreset.analog198x;
+
+  Color get accent => isAnalog ? Wz198x.oxide : switch (accentPreset) {
         WzAccentPreset.mistBlue => const Color(0xFF6F9FCA),
         WzAccentPreset.graphite => const Color(0xFF35434E),
         WzAccentPreset.peach => const Color(0xFFC38E78),
         WzAccentPreset.sage => const Color(0xFF78998A),
       };
 
-  Color get accentAlt => switch (accentPreset) {
+  Color get accentAlt => isAnalog ? Wz198x.amber : switch (accentPreset) {
         WzAccentPreset.mistBlue => const Color(0xFFA9CBE7),
         WzAccentPreset.graphite => const Color(0xFF8FA0AC),
         WzAccentPreset.peach => const Color(0xFFE8C8B9),
@@ -42,12 +45,14 @@ class WzThemeConfig {
         WzThemePreset.porcelain => WzColors.canvas,
         WzThemePreset.warmLight => const Color(0xFFFAF7F2),
         WzThemePreset.softBlue => const Color(0xFFF1F7FC),
+        WzThemePreset.analog198x => Wz198x.paper,
       };
 
   Color get surfaceMuted => switch (themePreset) {
         WzThemePreset.porcelain => WzColors.surfaceMuted,
         WzThemePreset.warmLight => const Color(0xFFF4EFE8),
         WzThemePreset.softBlue => const Color(0xFFEAF3FA),
+        WzThemePreset.analog198x => Wz198x.metal,
       };
 
   LinearGradient get shellGradient => LinearGradient(
@@ -57,6 +62,7 @@ class WzThemeConfig {
           WzThemePreset.porcelain => [const Color(0xFFFFFFFF), const Color(0xFFF8FBFD), accent.withValues(alpha: 0.10)],
           WzThemePreset.warmLight => [const Color(0xFFFFFFFF), const Color(0xFFFFFAF4), accent.withValues(alpha: 0.08)],
           WzThemePreset.softBlue => [const Color(0xFFFFFFFF), const Color(0xFFF1F8FD), accent.withValues(alpha: 0.12)],
+          WzThemePreset.analog198x => [Wz198x.face, Wz198x.metal],
         },
       );
 
@@ -152,6 +158,7 @@ class WzThemeConfig {
         elevation: 0,
         type: BottomNavigationBarType.fixed,
       ),
+      extensions: isAnalog ? const [Wz198x()] : const [],
       useMaterial3: true,
     );
   }
@@ -173,6 +180,7 @@ extension WzThemePresetLabel on WzThemePreset {
         WzThemePreset.porcelain => 'Pure White',
         WzThemePreset.warmLight => 'Warm Light',
         WzThemePreset.softBlue => 'Soft Blue',
+        WzThemePreset.analog198x => '198X Analog',
       };
 }
 

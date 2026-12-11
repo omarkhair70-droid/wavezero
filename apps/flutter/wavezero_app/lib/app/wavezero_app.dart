@@ -4275,6 +4275,8 @@ class _PlayerScreenState extends State<_PlayerScreen> {
     ];
 
     final settingsPage = WzConsumerSettingsPage(
+      themeConfig: widget.themeConfig,
+      onThemeConfigChanged: widget.onThemeConfigChanged,
       onBack: () => _navigateBack(fallback: WzAppTab.home),
       preferredAudioQuality: _preferredAudioQuality,
       onQualityChanged: (quality) => setState(() {

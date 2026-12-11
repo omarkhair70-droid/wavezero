@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../../catalog/catalog_track_manifest.dart';
 import '../../design/wavezero_design_system.dart';
+import '../../design/analog198x.dart';
 import '../lyrics/local_lyrics_panel.dart';
 import '../../playback/playback_metrics.dart';
 import '../../shared/widgets/wavezero_artwork.dart';
@@ -96,10 +97,10 @@ class _WzConsumerNowPlayingPageState extends State<WzConsumerNowPlayingPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: WzColors.canvas,
+    backgroundColor: Wz198x.active(context) ? Wz198x.paper : WzColors.canvas,
     body: Stack(
       children: [
-        const Positioned.fill(child: _PlayerBackdrop()),
+        if (!Wz198x.active(context)) const Positioned.fill(child: _PlayerBackdrop()),
         Listener(
           behavior: HitTestBehavior.translucent,
           onPointerDown: _onPointerDown,
@@ -239,7 +240,13 @@ class WzConsumerPlayerSurface extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        LayoutBuilder(
+        if (Wz198x.active(context))
+          Center(child: Wz198xTapeFrame(
+            playing: metrics.isPlaying,
+            artwork: WzArtwork(artworkUrl: manifest?.artworkUrl, size: 260,
+              trackId: manifest?.trackId, title: manifest?.title, artist: manifest?.artistName),
+          ))
+        else LayoutBuilder(
           builder: (context, constraints) {
             final artSize = math.min(356.0, constraints.maxWidth);
             return Center(
@@ -378,6 +385,16 @@ class WzConsumerMiniPlayer extends StatelessWidget {
   Widget build(BuildContext context) {
     final title = metrics.trackTitle ?? manifest?.title ?? 'Current track';
     final subtitle = manifest?.artistName ?? manifest?.subtitle ?? 'WaveZero';
+    if (Wz198x.active(context)) {
+      return Wz198xPlaybackCard(
+        title: title, subtitle: subtitle, hasTrack: true,
+        isPlaying: metrics.isPlaying, progress: progressValue,
+        onOpen: onTap, onPlayPause: controlsDisabled ? null : onPlayPause,
+        compact: true,
+        artwork: WzArtwork(artworkUrl: manifest?.artworkUrl, size: 42,
+          trackId: manifest?.trackId, title: manifest?.title, artist: manifest?.artistName),
+      );
+    }
 
     return WzPressableSurface(
       onTap: onTap,
@@ -668,7 +685,25 @@ class _PrimaryControls extends StatelessWidget {
   final VoidCallback onNext;
 
   @override
-  Widget build(BuildContext context) => Row(
+  Widget build(BuildContext context) => Wz198x.active(context)
+    ? Container(
+        padding: const EdgeInsets.all(8), decoration: Wz198x.chassis(),
+        child: Row(children: [
+          Expanded(child: Wz198xKey(icon: Icons.skip_previous_rounded,
+            label: 'Previous', showLabel: true,
+            onPressed: enabled && canPrevious ? onPrevious : null)),
+          const SizedBox(width: 8),
+          Expanded(flex: 2, child: Wz198xKey(
+            icon: isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
+            label: isPlaying ? 'Pause' : 'Play', showLabel: true, primary: true,
+            onPressed: enabled ? onPlayPause : null)),
+          const SizedBox(width: 8),
+          Expanded(child: Wz198xKey(icon: Icons.skip_next_rounded,
+            label: 'Next', showLabel: true,
+            onPressed: enabled && canNext ? onNext : null)),
+        ]),
+      )
+    : Row(
     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
     children: [
       WzSculptedIconButton(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../design/wavezero_design_system.dart';
+import '../../design/analog198x.dart';
 import '../navigation/wavezero_navigation.dart';
 
 class WaveZeroBottomShell extends StatelessWidget {
@@ -32,7 +33,7 @@ class WaveZeroBottomShell extends StatelessWidget {
             ],
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 6),
-              decoration: BoxDecoration(
+              decoration: Wz198x.active(context) ? Wz198x.chassis() : BoxDecoration(
                 gradient: const LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
@@ -50,7 +51,12 @@ class WaveZeroBottomShell extends StatelessWidget {
                   final destination = destinations[index];
                   final selected = currentIndex == index;
                   return Expanded(
-                    child: _PorcelainDestination(
+                    child: Wz198x.active(context) ? Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 3),
+                      child: Wz198xKey(icon: destination.icon, label: destination.label,
+                        selected: selected, showLabel: true,
+                        onPressed: () => onDestinationSelected(index)),
+                    ) : _PorcelainDestination(
                       icon: destination.icon,
                       label: destination.label,
                       selected: selected,
