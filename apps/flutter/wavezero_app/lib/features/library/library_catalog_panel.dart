@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app/curated_demo_picks.dart';
 import '../../catalog/catalog_track_manifest.dart';
 import '../../design/wavezero_design_system.dart';
-import '../../design/aperture_copy.dart';
+import '../../design/analog198x.dart';
 import '../../shared/media/track_source.dart';
 import '../../shared/widgets/wavezero_empty_message.dart';
 import '../device_music/device_music_metadata_overrides.dart';
@@ -284,7 +284,7 @@ class WzLibraryCatalogPanel extends StatelessWidget {
             onOpenCloudVault: onOpenCloudVault,
             showCloudSource: showCloudSource,
           ),
-          if (hasBrowseMetadata) ...[
+          if (!Wz198x.active(context) && hasBrowseMetadata) ...[
             const SizedBox(height: 24),
             WzLibraryBrowseSection(
               tracks: tracks,
@@ -332,13 +332,29 @@ class WzLibraryCatalogPanel extends StatelessWidget {
                   tooltip: wzCopy(context, 'Sort Library'),
                   icon: const Icon(Icons.swap_vert_rounded, color: WzColors.textMuted),
                   onSelected: onSortModeChanged,
+                  initialValue: librarySortMode,
                   itemBuilder: (_) => WzLibrarySortMode.values
-                      .map((mode) => PopupMenuItem(value: mode, child: Text(wzCopy(context, mode.label))))
+                      .map((mode) => CheckedPopupMenuItem(value: mode, checked: mode == librarySortMode, child: Text(wzCopy(context, mode.label))))
                       .toList(growable: false),
                 ),
               ],
             ),
           ),
+          if (Wz198x.active(context) && hasBrowseMetadata) ...[
+            const SizedBox(height: 24),
+            WzLibraryBrowseSection(
+              tracks: tracks,
+              selectedTrackId: selectedTrackId,
+              addToQueueDisabled: addToQueueDisabled,
+              onSelectTrack: onSelectTrack,
+              onAddToQueue: onAddToQueue,
+              onToggleLike: onToggleLike,
+              onAddToCollection: onAddToCollection,
+              isLiked: isLiked,
+              onCache: onCache,
+              onDeleteCachedTrack: onDeleteCachedTrack,
+            ),
+          ],
           const SizedBox(height: 22),
           Row(
             children: [
@@ -412,7 +428,7 @@ class WzLibraryCatalogPanel extends StatelessWidget {
                 child: TextButton.icon(
                   onPressed: onLoadMore,
                   icon: const Icon(Icons.expand_more_rounded),
-                  label: const Text('Show more'),
+                  label: Text(wzCopy(context, 'Show more')),
                 ),
               ),
             ],

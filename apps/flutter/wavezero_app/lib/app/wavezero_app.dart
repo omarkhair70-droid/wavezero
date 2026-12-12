@@ -3852,12 +3852,22 @@ class _PlayerScreenState extends State<_PlayerScreen> {
     final pages = <Widget>[
       WzPageScaffold(
         children: [
-          WzConsumerHomeHero(
-            themeConfig: widget.themeConfig,
-            hasTrack: hasPlayerTrack,
-            onLibrary: () => _navigateTo(WzAppTab.library),
-            onDevice: _importDeviceMusic,
-          ),
+          if (!widget.themeConfig.isAnalog || !hasPlayerTrack)
+            WzConsumerHomeHero(
+              themeConfig: widget.themeConfig,
+              hasTrack: hasPlayerTrack,
+              onLibrary: () => _navigateTo(WzAppTab.library),
+              onDevice: _importDeviceMusic,
+            ),
+          if (widget.themeConfig.isAnalog && hasPlayerTrack)
+            WzConsumerNowCard(
+              metrics: _metrics,
+              manifest: _manifest,
+              progressValue: progress,
+              onOpen: _showPremiumPlayerSheet,
+              onPlayPause: _playPause,
+              controlsDisabled: _playerDisabled,
+            ),
           if (_studioAvailable) ...[
             const SizedBox(height: WzSpacing.md),
             Material(
@@ -3877,16 +3887,17 @@ class _PlayerScreenState extends State<_PlayerScreen> {
               ),
             ),
           ],
-          const SizedBox(height: WzSpacing.xl),
-          if (!widget.themeConfig.isAnalog || hasPlayerTrack)
-          WzConsumerNowCard(
-            metrics: _metrics,
-            manifest: _manifest,
-            progressValue: progress,
-            onOpen: _showPremiumPlayerSheet,
-            onPlayPause: _playPause,
-            controlsDisabled: _playerDisabled,
-          ),
+          if (!widget.themeConfig.isAnalog) ...[
+            const SizedBox(height: WzSpacing.xl),
+            WzConsumerNowCard(
+              metrics: _metrics,
+              manifest: _manifest,
+              progressValue: progress,
+              onOpen: _showPremiumPlayerSheet,
+              onPlayPause: _playPause,
+              controlsDisabled: _playerDisabled,
+            ),
+          ],
           if (widget.themeConfig.isAnalog && !_developerMode) ...[
             const SizedBox(height: WzSpacing.xl),
             Wz198xCultureEntry(onOpen: () => _open198xExperience(context)),

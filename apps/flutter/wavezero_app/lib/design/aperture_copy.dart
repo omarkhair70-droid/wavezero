@@ -17,6 +17,8 @@ String wzTrackCount(BuildContext context, int count) =>
         : '$count ${count == 1 ? 'TRACK' : 'TRACKS'}';
 
 const _ar = <String, String>{
+  'Browse your library': 'تصفح مكتبتك',
+  'Show more': 'عرض المزيد',
   'WaveZero generated artwork': '\u063A\u0644\u0627\u0641 \u062A\u0648\u0644\u064A\u062F\u064A \u0645\u0646 WaveZero',
   'Home': 'الرئيسية',
   'Search': 'البحث',

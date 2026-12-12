@@ -538,6 +538,46 @@ class Wz198xModule extends StatelessWidget {
       );
 }
 
+/// A compact archive/finder header, with optional caller-owned actions.
+/// Unlike a feature card, this keeps the working content above the fold.
+class Wz198xIndexHeading extends StatelessWidget {
+  const Wz198xIndexHeading({super.key, required this.code,
+    required this.title, this.datum, this.actions = const []});
+  final String code;
+  final String title;
+  final String? datum;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(12),
+    decoration: Wz198x.console(context),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [
+        Expanded(child: Text(wzCopy(context, code),
+          style: Wz198x.label.copyWith(color: Wz198x.controlLabel(context)))),
+        const _Wz198xStripes(),
+      ]),
+      const SizedBox(height: 6),
+      Text(wzCopy(context, title), style: TextStyle(
+        color: Wz198x.controlInk(context), fontSize: 27,
+        fontWeight: FontWeight.w800, height: 1.12)),
+      if (datum != null || actions.isNotEmpty) ...[
+        const SizedBox(height: 10),
+        Wrap(spacing: 8, runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            if (datum != null)
+              Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: Wz198x.readout(context),
+                child: Text(datum!, style: Wz198x.display.copyWith(letterSpacing: .2))),
+            ...actions,
+          ]),
+      ],
+    ]),
+  );
+}
+
 /// A no-data message is a calm instrument readout, not a simulated fault.
 class Wz198xEmptyReadout extends StatelessWidget {
   const Wz198xEmptyReadout({super.key, required this.message});

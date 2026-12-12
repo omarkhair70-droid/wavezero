@@ -59,6 +59,18 @@ class _WzLibraryBrowseSectionState extends State<WzLibraryBrowseSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (Wz198x.active(context)) ...[
+          Text(wzCopy(context, 'Browse your library'), style: WzText.title),
+          const SizedBox(height: 6),
+          Wrap(spacing: 6, runSpacing: 6, children: [
+            ChoiceChip(label: Text("${wzCopy(context, 'Artists')} (${artists.length})"),
+              selected: effectiveKind == WzLibraryGroupKind.artist,
+              onSelected: artists.isEmpty ? null : (_) => setState(() => _kind = WzLibraryGroupKind.artist)),
+            ChoiceChip(label: Text("${wzCopy(context, 'Albums')} (${albums.length})"),
+              selected: effectiveKind == WzLibraryGroupKind.album,
+              onSelected: albums.isEmpty ? null : (_) => setState(() => _kind = WzLibraryGroupKind.album)),
+          ]),
+        ] else
         Row(
           children: [
             const Expanded(
@@ -93,7 +105,7 @@ class _WzLibraryBrowseSectionState extends State<WzLibraryBrowseSection> {
         ),
         const SizedBox(height: 12),
         SizedBox(
-          height: 92,
+          height: Wz198x.active(context) && MediaQuery.textScalerOf(context).scale(14) > 18 ? 126 : 92,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             physics: const BouncingScrollPhysics(),
@@ -189,7 +201,7 @@ class _LibraryGroupCard extends StatelessWidget {
         child: Row(
           children: [
             ClipRRect(
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(Wz198x.active(context) ? 2 : 20),
               child: WzArtwork(
                 artworkUrl: group.artworkUrl,
                 size: 72,

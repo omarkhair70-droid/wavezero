@@ -155,70 +155,88 @@ class WzLibraryCatalogRow extends StatelessWidget {
 
     if (Wz198x.active(context)) {
       final availability = isDevice ? 'On this device' : isCached ? 'Available offline' : null;
+      final duration = track.durationMs;
+      final seconds = duration != null && duration > 0 ? duration ~/ 1000 : null;
+      final durationLabel = seconds == null ? null :
+        '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
       return Container(
-        margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.all(8),
+        key: ValueKey('media-index-${track.trackId}'),
+        margin: const EdgeInsets.only(bottom: 5),
         decoration: Wz198x.indexRow(selected: selected),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Material(
-            color: Colors.transparent,
-            child: Semantics(
-              button: true,
-              selected: selected,
-              child: InkWell(onTap: onTap, child: Row(children: [
-                WzArtwork(artworkUrl: track.artworkUrl, size: 58, trackId: track.trackId,
-                  title: track.title, artist: track.artistName, fit: BoxFit.cover),
-                const SizedBox(width: 12),
-                Expanded(child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(track.title, maxLines: 2, overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Wz198x.ink, fontSize: 16, fontWeight: FontWeight.bold)),
-                    Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Wz198x.muted, fontSize: 13)),
-                    if (availability != null)
-                      Text(wzCopy(context, availability),
-                        style: Wz198x.display.copyWith(color: Wz198x.oxide, letterSpacing: .2)),
-                  ],
-                )),
-                if (selected)
-                  const Wz198xGlyph(icon: Icons.check_rounded, color: Wz198x.oxide),
-              ])),
+        child: Material(
+          color: Colors.transparent,
+          child: Row(children: [
+            Expanded(child: Semantics(button: true, selected: selected,
+              child: InkWell(onTap: onTap,
+                child: Padding(padding: const EdgeInsets.fromLTRB(8, 9, 4, 9),
+                  child: Row(children: [
+                    WzArtwork(artworkUrl: track.artworkUrl, size: 48,
+                      trackId: track.trackId, title: track.title,
+                      artist: track.artistName, fit: BoxFit.cover),
+                    const SizedBox(width: 10),
+                    Expanded(child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(track.title, maxLines: 2, overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: Wz198x.ink,
+                            fontSize: 15, fontWeight: FontWeight.w700, height: 1.15)),
+                        const SizedBox(height: 3),
+                        Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: Wz198x.muted, fontSize: 12)),
+                        if (availability != null || durationLabel != null)
+                          Padding(padding: const EdgeInsets.only(top: 3),
+                            child: Wrap(spacing: 6, runSpacing: 2, children: [
+                              if (availability != null) Text(wzCopy(context, availability),
+                                style: Wz198x.display.copyWith(color: Wz198x.oxide, letterSpacing: 0)),
+                              if (durationLabel != null)
+                                Directionality(textDirection: TextDirection.ltr,
+                                  child: Text(durationLabel, style: Wz198x.display.copyWith(
+                                    color: Wz198x.muted, letterSpacing: 0))),
+                            ])),
+                      ],
+                    )),
+                    if (selected)
+                      const Wz198xGlyph(icon: Icons.check_rounded, color: Wz198x.oxide),
+                  ]),
+                ),
+              ),
+            )),
+            IconButton(
+              tooltip: wzCopy(context, liked ? 'Unlike' : 'Like'),
+              color: liked ? Wz198x.oxide : Wz198x.ink,
+              icon: Icon(liked ? Icons.favorite_rounded : Icons.favorite_border_rounded, size: 21),
+              onPressed: onToggleLike,
             ),
-          ),
-          const SizedBox(height: 8),
-          Wrap(spacing: 6, runSpacing: 6, children: [
-            Wz198xKey(label: liked ? 'Unlike' : 'Like', icon: Icons.favorite_border_rounded,
-              selected: liked, onPressed: onToggleLike),
-            Wz198xKey(label: 'Add to queue', icon: Icons.queue_music_rounded,
-              onPressed: addDisabled ? null : onAdd),
-            Wz198xKey(label: 'Add to collection', icon: Icons.playlist_add_rounded,
-              onPressed: onAddToCollection),
-            if (onCache != null)
-              Wz198xKey(
-                label: cacheStatus == TrackCacheStatus.cached
-                  ? 'Downloaded' : cacheStatus == TrackCacheStatus.caching ? 'Downloading' : 'Download',
-                selected: cacheStatus == TrackCacheStatus.cached,
-                icon: cacheStatus == TrackCacheStatus.cached ? Icons.check_rounded : Icons.file_download_rounded,
-                onPressed: cacheStatus == TrackCacheStatus.caching ? null : onCache,
-              ),
-            if (hasMoreActions)
-              PopupMenuButton<String>(
-                tooltip: wzCopy(context, 'More'),
-                icon: const Wz198xGlyph(icon: Icons.more_horiz_rounded, color: Wz198x.ink),
-                onSelected: (value) {
-                  if (value == 'fix_info') onFixInfo?.call();
-                  if (value == 'remove') onDeleteCached?.call();
-                },
-                itemBuilder: (_) => [
-                  if (onFixInfo != null)
-                    PopupMenuItem(value: 'fix_info', child: Text(wzCopy(context, 'Fix track info'))),
-                  if (onDeleteCached != null)
-                    PopupMenuItem(value: 'remove', child: Text(wzCopy(context, 'Remove download'))),
-                ],
-              ),
+            PopupMenuButton<String>(
+              tooltip: wzCopy(context, 'More'),
+              icon: const Wz198xGlyph(icon: Icons.more_horiz_rounded, color: Wz198x.ink),
+              onSelected: (value) {
+                switch (value) {
+                  case 'queue': onAdd();
+                  case 'collection': onAddToCollection();
+                  case 'download': onCache?.call();
+                  case 'fix_info': onFixInfo?.call();
+                  case 'remove': onDeleteCached?.call();
+                }
+              },
+              itemBuilder: (_) => [
+                PopupMenuItem(value: 'queue', enabled: !addDisabled,
+                  child: Text(wzCopy(context, 'Add to queue'))),
+                PopupMenuItem(value: 'collection',
+                  child: Text(wzCopy(context, 'Add to collection'))),
+                if (onCache != null) PopupMenuItem(value: 'download',
+                  enabled: cacheStatus != TrackCacheStatus.caching,
+                  child: Text(wzCopy(context, cacheStatus == TrackCacheStatus.cached
+                    ? 'Downloaded' : cacheStatus == TrackCacheStatus.caching
+                      ? 'Downloading' : 'Download'))),
+                if (onFixInfo != null) PopupMenuItem(value: 'fix_info',
+                  child: Text(wzCopy(context, 'Fix track info'))),
+                if (onDeleteCached != null) PopupMenuItem(value: 'remove',
+                  child: Text(wzCopy(context, 'Remove download'))),
+              ],
+            ),
           ]),
-        ]),
+        ),
       );
     }
 
