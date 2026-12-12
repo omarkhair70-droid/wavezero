@@ -92,17 +92,18 @@ class _Wz198xSoundConsoleState extends State<Wz198xSoundConsole> {
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Wz198x.paper,
         appBar: AppBar(
-            backgroundColor: Wz198x.paper, title: Text(wzCopy(context, 'Sound Console'))),
+            backgroundColor: Wz198x.paper,
+            title: Text(wzCopy(context, 'Sound Console'))),
         body: SafeArea(
             child: ListView(
           padding: const EdgeInsets.fromLTRB(18, 8, 18, 32),
           children: [
-            const Wz198xModule(
-                code: '09 / SOUND CONSOLE',
-                title: 'SIGNAL',
-                subtitle:
-                    'Playback adjustments leave the recording unchanged.',
-                icon: Icons.tune_rounded),
+            Wz198xIndexHeading(code: '09 / SOUND CONSOLE', title: 'SIGNAL'),
+            const SizedBox(height: 8),
+            Text(
+                wzCopy(context,
+                    'Playback adjustments leave the recording unchanged.'),
+                style: WzText.caption),
             const SizedBox(height: 14),
             WzGlassCard(
                 child: Column(
@@ -110,10 +111,11 @@ class _Wz198xSoundConsoleState extends State<Wz198xSoundConsole> {
                     children: [
                   Row(children: [
                     Expanded(
-                        child: Text(wzCopy(context, 'TONE / PROFILE'), style: Wz198x.label)),
+                        child: Text(wzCopy(context, 'TONE / PROFILE'),
+                            style: Wz198x.label)),
                     WzSculptedIconButton(
                         icon: Icons.refresh_rounded,
-                        tooltip: 'Refresh native status',
+                        tooltip: wzCopy(context, 'Refresh native status'),
                         onPressed: _busy ? null : _refresh,
                         size: 44),
                   ]),
@@ -124,20 +126,26 @@ class _Wz198xSoundConsoleState extends State<Wz198xSoundConsole> {
                     child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('${wzCopy(context, 'REQUESTED')} / ${wzCopy(context, _profile.label).toUpperCase()}',
+                          Text(
+                              '${wzCopy(context, 'REQUESTED')} / ${wzCopy(context, _profile.label).toUpperCase()}',
                               style: Wz198x.display),
                           const SizedBox(height: 7),
-                          Semantics(liveRegion: true, child: Text(
-                            '${wzCopy(context, 'ENGINE')} / ${wzCopy(context, _busy ? 'READING' : _result.status.label.toUpperCase())}',
-                            style: Wz198x.display.copyWith(
-                              color: Wz198x.phosphor, fontSize: 16, letterSpacing: .4),
-                          )),
+                          Semantics(
+                              liveRegion: true,
+                              child: Text(
+                                '${wzCopy(context, 'ENGINE')} / ${wzCopy(context, _busy ? 'READING' : _result.status.label.toUpperCase())}',
+                                style: Wz198x.display.copyWith(
+                                    color: Wz198x.phosphor,
+                                    fontSize: 16,
+                                    letterSpacing: .4),
+                              )),
                           const SizedBox(height: 6),
-                          if (!_busy) Text(_result.message,
-                              style: const TextStyle(
-                                  color: Color(0xFFF3E6CA),
-                                  fontSize: 12,
-                                  height: 1.35)),
+                          if (!_busy)
+                            Text(wzCopy(context, _result.message),
+                                style: const TextStyle(
+                                    color: Color(0xFFF3E6CA),
+                                    fontSize: 12,
+                                    height: 1.35)),
                         ]),
                   ),
                   const SizedBox(height: 12),
@@ -170,15 +178,18 @@ class _Wz198xSoundConsoleState extends State<Wz198xSoundConsole> {
                             : () => _select(AudioEffectProfile.off),
                         child: Text(wzCopy(context, 'Off / Original'))),
                   Text(
-                      wzCopy(context, 'Off disables native EQ. Other output controls keep their own settings.'),
-                      style: const TextStyle(color: Wz198x.muted, fontSize: 11)),
+                      wzCopy(context,
+                          'Off disables native EQ. Other output controls keep their own settings.'),
+                      style:
+                          const TextStyle(color: Wz198x.muted, fontSize: 11)),
                 ])),
             const SizedBox(height: 16),
             WzGlassCard(
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                  Text(wzCopy(context, '10 / OUTPUT STAGE'), style: Wz198x.label),
+                  Text(wzCopy(context, '10 / OUTPUT STAGE'),
+                      style: Wz198x.label),
                   SizedBox(height: 12),
                   WzLoudnessNormalizationTile(),
                   Divider(height: 28),
@@ -189,7 +200,8 @@ class _Wz198xSoundConsoleState extends State<Wz198xSoundConsole> {
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                  Text(wzCopy(context, '11 / TAPE HANDOFF'), style: Wz198x.label),
+                  Text(wzCopy(context, '11 / TAPE HANDOFF'),
+                      style: Wz198x.label),
                   SizedBox(height: 12),
                   WzCrossfadeControls(),
                 ])),
@@ -203,29 +215,67 @@ class _ToneRegisters extends StatelessWidget {
   const _ToneRegisters({required this.profile});
   final AudioEffectProfile profile;
   @override
-  Widget build(BuildContext context) =>
-      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(wzCopy(context, 'REQUESTED GAINS / dB'), style: Wz198x.label),
-        const SizedBox(height: 7),
-        for (final entry in <(String, double)>[
-          ('LOW', profile.bassGainDb),
-          ('MID', profile.midGainDb),
-          ('HIGH', profile.trebleGainDb),
-          ('PREAMP', profile.preampGainDb),
-        ])
-          Padding(
-              padding: const EdgeInsets.only(bottom: 4),
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                decoration: Wz198x.indexRow(),
-                child: Row(children: [
-                  Expanded(child: Text(wzCopy(context, entry.$1), style: Wz198x.label)),
-                  Text(
-                      '${entry.$2 > 0 ? '+' : ''}${entry.$2.toStringAsFixed(1)}',
-                      textDirection: TextDirection.ltr,
-                      style: Wz198x.display.copyWith(color: Wz198x.ink)),
-                ]),
-              )),
-      ]);
+  Widget build(BuildContext context) => Container(
+        key: const Key('sound.requestedRegisters'),
+        decoration: Wz198x.readout(context),
+        padding: const EdgeInsets.all(12),
+        child:
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(wzCopy(context, 'REQUESTED GAINS / dB'), style: Wz198x.display),
+          const SizedBox(height: 7),
+          Directionality(
+              textDirection: TextDirection.ltr,
+              child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    for (final x in ['−6', '0', '+6'])
+                      Flexible(
+                          child: Text(x,
+                              style: Wz198x.display
+                                  .copyWith(color: Wz198x.phosphor))),
+                  ])),
+          for (final entry in <(String, double)>[
+            ('LOW', profile.bassGainDb),
+            ('MID', profile.midGainDb),
+            ('HIGH', profile.trebleGainDb),
+            ('PREAMP', profile.preampGainDb),
+          ]) ...[
+            const SizedBox(height: 9),
+            Wrap(alignment: WrapAlignment.spaceBetween, spacing: 8, children: [
+              Text(wzCopy(context, entry.$1),
+                  style: Wz198x.display.copyWith(color: Wz198x.phosphor)),
+              Text(
+                  '${entry.$2 > 0 ? '+' : ''}${entry.$2.toStringAsFixed(1)} dB',
+                  textDirection: TextDirection.ltr,
+                  style: Wz198x.display),
+            ]),
+            const SizedBox(height: 4),
+            ExcludeSemantics(child: LayoutBuilder(builder: (_, constraints) {
+              final half = constraints.maxWidth / 2;
+              final gain = entry.$2.clamp(-6.0, 6.0).toDouble();
+              return Container(
+                  height: 8,
+                  color: const Color(0xFF3D4A40),
+                  child: Stack(children: [
+                    Positioned(
+                        left: half,
+                        top: 0,
+                        bottom: 0,
+                        width: 1,
+                        child: const ColoredBox(color: Wz198x.phosphor)),
+                    Positioned(
+                        left: gain < 0 ? half + half * gain / 6 : half,
+                        width: half * gain.abs() / 6,
+                        top: 1,
+                        bottom: 1,
+                        child: const ColoredBox(color: Wz198x.amber)),
+                  ]));
+            })),
+          ],
+          const SizedBox(height: 9),
+          Text(
+              wzCopy(context, 'Requested settings, not measured audio levels.'),
+              style: const TextStyle(color: Wz198x.phosphor, fontSize: 11)),
+        ]),
+      );
 }

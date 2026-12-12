@@ -36,7 +36,7 @@ class WaveZeroProductHeader extends StatelessWidget {
     if (appMode == WzAppMode.developer) return _buildDeveloperHeader();
     if (themeConfig.isAnalog) {
       return Padding(
-        padding: const EdgeInsets.fromLTRB(22, 14, 22, 6),
+        padding: const EdgeInsets.fromLTRB(18, 8, 18, 4),
         child: Row(children: [
           Expanded(child: GestureDetector(
             onLongPress: onLogoLongPress, child: const Wz198xMark(),

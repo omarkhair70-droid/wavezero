@@ -3738,7 +3738,7 @@ class _PlayerScreenState extends State<_PlayerScreen> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      useSafeArea: false,
+      useSafeArea: true,
       enableDrag: true,
       backgroundColor: Colors.transparent,
       barrierColor: const Color(0x33788792),
@@ -3851,17 +3851,32 @@ class _PlayerScreenState extends State<_PlayerScreen> {
 
     final pages = <Widget>[
       WzPageScaffold(
+        padding: widget.themeConfig.isAnalog
+            ? const EdgeInsets.fromLTRB(18, 8, 18, 20)
+            : const EdgeInsets.fromLTRB(22, 20, 22, 28),
         children: [
-          WzConsumerHomeHero(
-            themeConfig: widget.themeConfig,
-            hasTrack: hasPlayerTrack,
-            onLibrary: () => _navigateTo(WzAppTab.library),
-            onDevice: _importDeviceMusic,
-          ),
+          if (!widget.themeConfig.isAnalog || !hasPlayerTrack)
+            WzConsumerHomeHero(
+              themeConfig: widget.themeConfig,
+              hasTrack: hasPlayerTrack,
+              onLibrary: () => _navigateTo(WzAppTab.library),
+              onDevice: _importDeviceMusic,
+            ),
+          if (widget.themeConfig.isAnalog && hasPlayerTrack)
+            WzConsumerNowCard(
+              metrics: _metrics,
+              manifest: _manifest,
+              progressValue: progress,
+              onOpen: _showPremiumPlayerSheet,
+              onPlayPause: _playPause,
+              controlsDisabled: _playerDisabled,
+            ),
           if (_studioAvailable) ...[
-            const SizedBox(height: WzSpacing.md),
-            Material(
-              color: widget.themeConfig.isAnalog ? const Color(0xff242e27) : null,
+            const SizedBox(height: WzSpacing.sm),
+            if (widget.themeConfig.isAnalog)
+              Wz198xStudioEntry(onOpen: _openStudio)
+            else Material(
+              color: null,
               borderRadius: BorderRadius.circular(6),
               child: ListTile(
                 minVerticalPadding: 12,
@@ -3877,18 +3892,19 @@ class _PlayerScreenState extends State<_PlayerScreen> {
               ),
             ),
           ],
-          const SizedBox(height: WzSpacing.xl),
-          if (!widget.themeConfig.isAnalog || hasPlayerTrack)
-          WzConsumerNowCard(
-            metrics: _metrics,
-            manifest: _manifest,
-            progressValue: progress,
-            onOpen: _showPremiumPlayerSheet,
-            onPlayPause: _playPause,
-            controlsDisabled: _playerDisabled,
-          ),
-          if (widget.themeConfig.isAnalog && !_developerMode) ...[
+          if (!widget.themeConfig.isAnalog) ...[
             const SizedBox(height: WzSpacing.xl),
+            WzConsumerNowCard(
+              metrics: _metrics,
+              manifest: _manifest,
+              progressValue: progress,
+              onOpen: _showPremiumPlayerSheet,
+              onPlayPause: _playPause,
+              controlsDisabled: _playerDisabled,
+            ),
+          ],
+          if (widget.themeConfig.isAnalog && !_developerMode) ...[
+            const SizedBox(height: WzSpacing.sm),
             Wz198xCultureEntry(onOpen: () => _open198xExperience(context)),
           ],
           if (_deviceMusicTracks.isNotEmpty) ...[
@@ -3908,7 +3924,8 @@ class _PlayerScreenState extends State<_PlayerScreen> {
               },
             ),
           ],
-          const SizedBox(height: WzSpacing.xl),
+          if (_resolvedCuratedShelves.isNotEmpty)
+            const SizedBox(height: WzSpacing.xl),
           WzHomeCuratedDemoSection(
             shelves: _resolvedCuratedShelves,
             onPlayPick: (pick) => _loadCatalogTrack(

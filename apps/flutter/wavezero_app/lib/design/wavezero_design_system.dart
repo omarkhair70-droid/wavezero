@@ -284,10 +284,10 @@ class WzPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AnimatedContainer(
-        duration: WzMotion.normal,
+        duration: Wz198x.active(context) ? Duration.zero : WzMotion.normal,
         curve: WzMotion.curve,
         decoration: Wz198x.active(context)
-            ? Wz198x.chassis().copyWith(gradient: gradient)
+            ? Wz198x.chassis()
             : WzSurface.panel().copyWith(gradient: gradient),
         child: Material(
           color: Colors.transparent,
@@ -379,15 +379,15 @@ class _WzPressableSurfaceState extends State<WzPressableSurface> {
           decoration: widget.decoration ?? (Wz198x.active(context) ? Wz198x.plate() : WzSurface.sculpted()),
           child: Material(
             color: Colors.transparent,
-            borderRadius: BorderRadius.circular(widget.radius),
+            borderRadius: BorderRadius.circular(Wz198x.active(context) ? 5 : widget.radius),
             child: InkWell(
               onTap: widget.onTap,
               onTapDown: widget.onTap == null ? null : (_) => _setPressed(true),
               onTapUp: widget.onTap == null ? null : (_) => _setPressed(false),
               onTapCancel: widget.onTap == null ? null : () => _setPressed(false),
-              splashColor: WzColors.accent.withValues(alpha: 0.10),
-              highlightColor: Colors.white.withValues(alpha: 0.38),
-              borderRadius: BorderRadius.circular(widget.radius),
+              splashColor: (Wz198x.active(context) ? Wz198x.oxide : WzColors.accent).withValues(alpha: 0.10),
+              highlightColor: (Wz198x.active(context) ? Wz198x.amber : Colors.white).withValues(alpha: 0.22),
+              borderRadius: BorderRadius.circular(Wz198x.active(context) ? 5 : widget.radius),
               child: Padding(padding: widget.padding, child: widget.child),
             ),
           ),

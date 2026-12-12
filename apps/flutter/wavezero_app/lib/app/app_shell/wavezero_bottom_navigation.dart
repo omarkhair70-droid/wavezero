@@ -23,16 +23,20 @@ class WaveZeroBottomShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SafeArea(
         top: false,
-        minimum: const EdgeInsets.fromLTRB(14, 2, 14, 8),
+        minimum: Wz198x.active(context)
+            ? const EdgeInsets.fromLTRB(12, 2, 12, 5)
+            : const EdgeInsets.fromLTRB(14, 2, 14, 8),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             if (miniPlayer != null) ...[
               miniPlayer!,
-              const SizedBox(height: 8),
+              SizedBox(height: Wz198x.active(context) ? 5 : 8),
             ],
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 6),
+              padding: Wz198x.active(context)
+                  ? const EdgeInsets.symmetric(horizontal: 4, vertical: 4)
+                  : const EdgeInsets.symmetric(horizontal: 7, vertical: 6),
               decoration: Wz198x.active(context) ? Wz198x.console(context) : BoxDecoration(
                 gradient: const LinearGradient(
                   begin: Alignment.topLeft,
@@ -52,9 +56,9 @@ class WaveZeroBottomShell extends StatelessWidget {
                   final selected = currentIndex == index;
                   return Expanded(
                     child: Wz198x.active(context) ? Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 3),
+                      padding: const EdgeInsets.symmetric(horizontal: 2),
                       child: Wz198xKey(icon: destination.icon, label: destination.label,
-                        selected: selected, showLabel: true,
+                        selected: selected, showLabel: true, compact: true,
                         onPressed: () => onDestinationSelected(index)),
                     ) : _PorcelainDestination(
                       icon: destination.icon,

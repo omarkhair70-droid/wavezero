@@ -87,10 +87,8 @@ class WzSearchPage extends StatelessWidget {
     return WzPageScaffold(
       children: [
         if (Wz198x.active(context))
-          Wz198xModule(code: '02 / SIGNAL FINDER', title: 'Search',
-            subtitle: 'Find a recording, artist or collection.',
-            datum: hasQuery ? '${results.length} ${wzCopy(context, 'RESULTS')}' : null,
-            icon: Icons.search_rounded)
+          Wz198xIndexHeading(code: '02 / SIGNAL FINDER', title: 'Search',
+            datum: hasQuery ? '${results.length} ${wzCopy(context, 'RESULTS')}' : null)
         else Text('Search', style: WzText.pageTitle.copyWith(fontSize: 31)),
         const SizedBox(height: 18),
         _SearchField(
@@ -104,12 +102,12 @@ class WzSearchPage extends StatelessWidget {
         const SizedBox(height: 13),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
-          physics: const BouncingScrollPhysics(),
+          physics: Wz198x.active(context) ? const ClampingScrollPhysics() : const BouncingScrollPhysics(),
           child: Row(
             children: _consumerFilters
                 .map(
                   (item) => Padding(
-                    padding: const EdgeInsets.only(right: 8),
+                    padding: const EdgeInsetsDirectional.only(end: 8),
                     child: ChoiceChip(
                       label: Text(wzCopy(context, item.label)),
                       selected: filter == item,
@@ -324,7 +322,7 @@ class _SearchResultRow extends StatelessWidget {
           child: Row(
             children: [
               ClipRRect(
-                borderRadius: const BorderRadius.only(
+                borderRadius: Wz198x.active(context) ? BorderRadius.circular(2) : const BorderRadius.only(
                   topLeft: Radius.circular(18),
                   topRight: Radius.circular(24),
                   bottomLeft: Radius.circular(23),
@@ -332,7 +330,7 @@ class _SearchResultRow extends StatelessWidget {
                 ),
                 child: WzArtwork(
                   artworkUrl: result.artworkUrl,
-                  size: 58,
+                  size: Wz198x.active(context) ? 48 : 58,
                   trackId: result.trackId ?? result.historyTrackId ?? result.id,
                   title: result.title,
                   artist: result.subtitle,
@@ -347,6 +345,10 @@ class _SearchResultRow extends StatelessWidget {
                     Text(result.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: WzText.sectionTitle.copyWith(fontSize: 14.5)),
                     const SizedBox(height: 3),
                     Text(result.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: WzText.caption),
+                    if (Wz198x.active(context))
+                      Text(wzCopy(context, wzSearchSourceLabel(result.source)),
+                        style: Wz198x.display.copyWith(color: Wz198x.muted, letterSpacing: 0),
+                        maxLines: 1, overflow: TextOverflow.ellipsis),
                     if (!result.available) ...[
                       const SizedBox(height: 2),
                       Text(wzCopy(context, 'Unavailable right now'), style: WzText.caption.copyWith(fontSize: 10.5, color: WzColors.warning)),
@@ -360,7 +362,7 @@ class _SearchResultRow extends StatelessWidget {
                 WzSculptedIconButton(
                   tooltip: wzCopy(context, 'Play'),
                   icon: Icons.play_arrow_rounded,
-                  size: 38,
+                  size: Wz198x.active(context) ? 48 : 38,
                   iconSize: 19,
                   onPressed: result.available ? onPlay : null,
                 ),

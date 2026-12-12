@@ -24,12 +24,14 @@ void main() {
   var eqReply = 'pending';
   var failBalance = false;
   var unavailable = false;
+  var invalidOutput = false;
 
   setUp(() {
     calls.clear();
     eqReply = 'pending';
     failBalance = false;
     unavailable = false;
+    invalidOutput = false;
     messenger.setMockMethodCallHandler(channel, (call) async {
       calls.add(call);
       if (unavailable) throw MissingPluginException();
@@ -53,7 +55,11 @@ void main() {
             'loudnessNormalizationMessage': 'Confirmed'
           };
         case 'channelAudioStatus':
-          return {'balance': 0.0, 'mono': false, 'pcmStereoConfigured': true};
+          return {
+            'balance': invalidOutput ? double.nan : 0.0,
+            'mono': false,
+            'pcmStereoConfigured': true
+          };
         case 'setChannelBalance':
           if (failBalance)
             throw PlatformException(
@@ -70,7 +76,7 @@ void main() {
             'pcmStereoConfigured': true
           };
         case 'crossfadeStatus':
-          return {'durationMs': 0};
+          return {'durationMs': invalidOutput ? 1234 : 0};
         case 'setCrossfadeDuration':
           return {'durationMs': call.arguments['durationMs']};
         default:
@@ -105,6 +111,14 @@ void main() {
     expect(selected, [AudioEffectProfile.warm]);
     expect(find.text('REQUESTED / WARM'), findsOneWidget);
     expect(find.text('ENGINE / UNSUPPORTED'), findsOneWidget);
+    await tester.scrollUntilVisible(
+        find.byKey(const Key('sound.requestedRegisters')), 180,
+        scrollable: find.byType(Scrollable).first);
+    expect(find.text('Requested settings, not measured audio levels.'),
+        findsOneWidget);
+    await tester.scrollUntilVisible(
+        find.byTooltip('Refresh native status'), -180,
+        scrollable: find.byType(Scrollable).first);
     await tester.tap(find.byTooltip('Refresh native status'));
     await tester.pumpAndSettle();
     expect(find.text('ENGINE / APPLIED'), findsOneWidget);
@@ -238,6 +252,69 @@ void main() {
     for (final chip in tester.widgetList<ChoiceChip>(find.byType(ChoiceChip))) {
       expect(chip.onSelected, isNull);
     }
+    expect(calls.where((c) => c.method.startsWith('set')), isEmpty);
+  });
+  testWidgets('invalid output data does not enable unsupported mutations',
+      (tester) async {
+    invalidOutput = true;
+    await tester.pumpWidget(host(const Scaffold(
+      body: SingleChildScrollView(
+          child: Column(children: [
+        WzChannelAudioControls(),
+        WzCrossfadeControls(),
+      ])),
+    )));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Slider>(find.byType(Slider)).onChanged, isNull);
+    expect(find.text('Native channel status is unavailable.'), findsOneWidget);
+    expect(
+        find.text('Native crossfade status is unavailable.'), findsOneWidget);
+    for (final chip in tester.widgetList<ChoiceChip>(find.byType(ChoiceChip))) {
+      expect(chip.onSelected, isNull);
+    }
+    expect(calls.where((c) => c.method.startsWith('set')), isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'native EQ retries after unavailable curve without applying a draft',
+      (tester) async {
+    unavailable = true;
+    await tester.pumpWidget(host(WzCustomEqualizerPage(onActivated: () {})));
+    await tester.pumpAndSettle();
+    expect(find.byType(Wz198xCurveDisplay), findsNothing);
+    unavailable = false;
+    final retry = find.text('Retry native EQ');
+    await tester.scrollUntilVisible(retry, 180,
+        scrollable: find.byType(Scrollable).first);
+    await tester.tap(retry);
+    await tester.pumpAndSettle();
+    expect(calls.where((c) => c.method == 'customEqualizerSettings').length, 2);
+    expect(calls.where((c) => c.method == 'setCustomEqualizer'), isEmpty);
+    expect(find.byType(Wz198xCurveDisplay), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Arabic EQ is usable at 320dp and 200 percent type',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(320, 720));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(MaterialApp(
+      theme: const WzThemeConfig(
+              themePreset: WzThemePreset.analog198x, graphiteControls: true)
+          .toThemeData(),
+      home: Directionality(
+          textDirection: TextDirection.rtl,
+          child: MediaQuery(
+              data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+              child: WzCustomEqualizerPage(onActivated: () {}))),
+    ));
+    await tester.pumpAndSettle();
+    final first = find.byKey(const ValueKey('eq.band.31'));
+    await tester.scrollUntilVisible(first, 180,
+        scrollable: find.byType(Scrollable).first);
+    expect(Directionality.of(tester.element(first)), TextDirection.ltr);
+    expect(tester.takeException(), isNull);
     expect(calls.where((c) => c.method.startsWith('set')), isEmpty);
   });
 }

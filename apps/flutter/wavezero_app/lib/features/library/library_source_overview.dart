@@ -59,6 +59,63 @@ class WzLibrarySourceOverview extends StatelessWidget {
     final catalogProblem = statusLower.contains('unavailable') || statusLower.contains('error') || statusLower.contains('failed');
     final scanningDevice = loading || deviceScanStatus == 'checking_permission' || deviceScanStatus == 'scanning';
 
+    if (Wz198x.active(context)) {
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Wz198xIndexHeading(
+          code: '01 / MEDIA INDEX', title: 'Library',
+          datum: wzTrackCount(context, combinedTrackCount),
+          actions: [
+            Wz198xKey(icon: Icons.search_rounded, label: 'Search Library',
+              onPressed: onOpenFullSearch),
+            Wz198xKey(icon: Icons.refresh_rounded, label: 'Refresh Library',
+              onPressed: refreshDisabled ? null : onRefresh),
+          ],
+        ),
+        if (loading) const LinearProgressIndicator(minHeight: 2),
+        const SizedBox(height: 12),
+        Wrap(spacing: 7, runSpacing: 6, children: [
+          for (final source in WzLibrarySourceFilter.values)
+            if (showCloudSource || source != WzLibrarySourceFilter.cloud)
+              ChoiceChip(
+                key: ValueKey('archive-source-${source.name}'),
+                label: Text(wzCopy(context, wzLibrarySourceFilterShortLabel(source))),
+                selected: librarySourceFilter == source,
+                onSelected: (_) {
+                  onSourceFilterChanged(source);
+                  if (source == WzLibrarySourceFilter.device &&
+                      deviceTrackCount == 0 && !refreshDisabled && !scanningDevice) {
+                    onImportDeviceMusic();
+                  }
+                },
+              ),
+        ]),
+        const SizedBox(height: 8),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          _MusicInboxTile(onOpen: onOpenMusicInbox, compact: true),
+          OutlinedButton.icon(onPressed: onOpenCollections,
+            icon: const Icon(Icons.playlist_play_rounded, size: 19),
+            label: Text(wzCopy(context, 'Collections'))),
+          if (showCloudSource)
+            OutlinedButton.icon(onPressed: onOpenCloudVault,
+              icon: const Icon(Icons.cloud_outlined, size: 19),
+              label: Text(wzCopy(context, 'Cloud Vault'))),
+          if (librarySourceFilter == WzLibrarySourceFilter.device)
+            OutlinedButton.icon(
+              onPressed: refreshDisabled || scanningDevice ? null : () => onImportDeviceMusic(),
+              icon: const Icon(Icons.sync_rounded, size: 19),
+              label: Text(wzCopy(context, 'Scan for new music'))),
+        ]),
+        if (catalogProblem && apiTrackCount == 0 &&
+            deviceTrackCount == 0 && cachedTrackCount == 0)
+          Padding(padding: const EdgeInsets.only(top: 10),
+            child: Wz198xEmptyReadout(message: wzCopy(context,
+              'Online music is unavailable right now. Device Music still works.'))),
+        if (deviceLastError != null)
+          Padding(padding: const EdgeInsets.only(top: 8),
+            child: Text(deviceLastError!, style: WzText.caption.copyWith(color: WzColors.warning))),
+      ]);
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -226,9 +283,10 @@ String wzLibrarySourceFilterShortLabel(WzLibrarySourceFilter filter) => switch (
     };
 
 class _MusicInboxTile extends StatefulWidget {
-  const _MusicInboxTile({required this.onOpen});
+  const _MusicInboxTile({required this.onOpen, this.compact = false});
 
   final Future<void> Function() onOpen;
+  final bool compact;
 
   @override
   State<_MusicInboxTile> createState() => _MusicInboxTileState();
@@ -268,7 +326,11 @@ class _MusicInboxTileState extends State<_MusicInboxTile> with WidgetsBindingObs
   }
 
   @override
-  Widget build(BuildContext context) => _PrimaryLibraryTile(
+  Widget build(BuildContext context) => widget.compact
+      ? OutlinedButton.icon(onPressed: _open,
+          icon: Icon(_count > 0 ? Icons.mark_email_unread_rounded : Icons.move_to_inbox_rounded, size: 19),
+          label: Text(_count > 0 ? "${wzCopy(context, 'Music Inbox')} ($_count)" : wzCopy(context, 'Music Inbox')))
+      : _PrimaryLibraryTile(
         icon: _count > 0 ? Icons.mark_email_unread_rounded : Icons.move_to_inbox_rounded,
         title: 'Music Inbox',
         subtitle: _count == 0

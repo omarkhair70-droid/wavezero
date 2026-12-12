@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../design/analog198x.dart';
 import '../../design/wavezero_design_system.dart';
 import '../device_music/device_music_service.dart';
 import 'web_download_service.dart';
@@ -496,7 +497,7 @@ class _AddressBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.fromLTRB(13, 2, 4, 2),
-        decoration: BoxDecoration(
+        decoration: Wz198x.active(context) ? Wz198x.plate() : BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(28),
           border: Border.all(color: WzColors.borderSoft),
@@ -613,7 +614,7 @@ class _DownloadStrip extends StatelessWidget {
       width: double.infinity,
       margin: const EdgeInsets.fromLTRB(12, 8, 12, 10),
       padding: const EdgeInsets.fromLTRB(14, 11, 8, 11),
-      decoration: WzSurface.sculpted(selected: task.isSuccessful),
+      decoration: Wz198x.active(context) ? Wz198x.plate(selected: task.isSuccessful) : WzSurface.sculpted(selected: task.isSuccessful),
       child: Row(
         children: [
           Icon(task.isSuccessful ? Icons.download_done_rounded : Icons.downloading_rounded, color: task.isSuccessful ? WzColors.success : WzColors.accent),

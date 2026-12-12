@@ -55,7 +55,7 @@ class WzConsumerSettingsPage extends StatelessWidget {
           Row(
             children: [
               WzSculptedIconButton(
-                tooltip: 'Back',
+                tooltip: wzCopy(context, 'Back'),
                 icon: Icons.arrow_back_rounded,
                 size: 44,
                 iconSize: 20,
@@ -67,9 +67,10 @@ class WzConsumerSettingsPage extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           if (Wz198x.active(context)) ...[
-            const Wz198xModule(code: '08 / CONTROL PANEL', title: 'System',
-              subtitle: 'Configure your personal audio machine.',
-              icon: Icons.tune_rounded),
+            Wz198xIndexHeading(code: '08 / CONTROL PANEL', title: 'System',
+              datum: wzCopy(context, preferredAudioQuality.label)),
+            const SizedBox(height: 8),
+            Text(wzCopy(context, 'Configure your personal audio machine.'), style: WzText.caption),
             const SizedBox(height: 16),
           ],
           if (themeConfig != null && onThemeConfigChanged != null) ...[
@@ -125,7 +126,7 @@ class WzConsumerSettingsPage extends StatelessWidget {
               _SettingsChoiceRow(
                 icon: Icons.headphones_rounded,
                 title: wzCopy(context, 'Audio quality'),
-                subtitle: preferredAudioQuality.label,
+                subtitle: wzCopy(context, preferredAudioQuality.label),
                 child: Wrap(
                   spacing: 7,
                   runSpacing: 7,
@@ -136,7 +137,7 @@ class WzConsumerSettingsPage extends StatelessWidget {
                   ]
                       .map(
                         (tier) => ChoiceChip(
-                          label: Text(tier.label),
+                          label: Text(wzCopy(context, tier.label)),
                           selected: preferredAudioQuality == tier,
                           onSelected: controlsDisabled ? null : (_) => onQualityChanged(tier),
                         ),
@@ -160,25 +161,25 @@ class WzConsumerSettingsPage extends StatelessWidget {
               _SettingsSwitchRow(
                 icon: Icons.download_done_rounded,
                 title: wzCopy(context, 'Smart Downloads'),
-                subtitle: 'Keep what you are listening to ready offline.',
+                subtitle: wzCopy(context, 'Keep what you are listening to ready offline.'),
                 value: smartDownloadsEnabled,
-                onChanged: onSmartDownloadsChanged,
+                onChanged: controlsDisabled ? null : onSmartDownloadsChanged,
               ),
               const _SettingsDivider(),
               _SettingsActionRow(
                 icon: Icons.storage_rounded,
-                title: 'Storage',
+                title: wzCopy(context, 'Storage'),
                 subtitle: cachedTrackCount == 0
-                    ? 'Nothing saved offline yet'
-                    : '$cachedTrackCount saved • ${formatWzCacheBytes(cacheBytes)}',
+                    ? wzCopy(context, 'Nothing saved offline yet')
+                    : '$cachedTrackCount ${wzCopy(context, 'saved')} • ${formatWzCacheBytes(cacheBytes)}',
                 onTap: onManageStorage,
               ),
               if (cachedTrackCount > 0) ...[
                 const _SettingsDivider(),
                 _SettingsActionRow(
                   icon: Icons.delete_outline_rounded,
-                  title: 'Remove downloads',
-                  subtitle: 'Clear music saved for offline listening.',
+                  title: wzCopy(context, 'Remove downloads'),
+                  subtitle: wzCopy(context, 'Clear music saved for offline listening.'),
                   destructive: true,
                   onTap: controlsDisabled ? null : () => unawaited(onClearCache()),
                 ),
@@ -187,39 +188,39 @@ class WzConsumerSettingsPage extends StatelessWidget {
           ),
           const SizedBox(height: 20),
           _SettingsGroup(
-            title: 'Privacy',
+            title: wzCopy(context, 'Privacy'),
             children: [
               _SettingsActionRow(
                 icon: Icons.search_off_rounded,
-                title: 'Clear recent searches',
-                subtitle: 'Remove searches stored on this device.',
+                title: wzCopy(context, 'Clear recent searches'),
+                subtitle: wzCopy(context, 'Remove searches stored on this device.'),
                 onTap: onClearRecentSearches,
               ),
               const _SettingsDivider(),
               _SettingsActionRow(
                 icon: Icons.history_toggle_off_rounded,
-                title: 'Clear listening history',
-                subtitle: 'Remove your local listening history.',
+                title: wzCopy(context, 'Clear listening history'),
+                subtitle: wzCopy(context, 'Remove your local listening history.'),
                 onTap: onClearListeningHistory,
               ),
             ],
           ),
           const SizedBox(height: 20),
           _SettingsGroup(
-            title: 'About',
+            title: wzCopy(context, 'About'),
             children: [
               _SettingsActionRow(
                 icon: Icons.info_outline_rounded,
-                title: 'About WaveZero',
-                subtitle: 'The voice is close. The music is with you.',
+                title: wzCopy(context, 'About WaveZero'),
+                subtitle: wzCopy(context, 'The voice is close. The music is with you.'),
                 onTap: null,
                 showArrow: false,
               ),
               const _SettingsDivider(),
               _SettingsActionRow(
                 icon: Icons.policy_outlined,
-                title: 'Licenses & sources',
-                subtitle: 'Information about music available in WaveZero.',
+                title: wzCopy(context, 'Licenses & sources'),
+                subtitle: wzCopy(context, 'Information about music available in WaveZero.'),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => WzLegalLicensesPage(
@@ -247,7 +248,7 @@ class _SettingsGroup extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.only(left: 5, bottom: 9),
+            padding: const EdgeInsetsDirectional.only(start: 5, bottom: 9),
             child: Text(title, style: Wz198x.active(context) ? Wz198x.label : WzText.eyebrow),
           ),
           Container(
@@ -318,7 +319,7 @@ class _SettingsActionRow extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 3),
-                      Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: WzText.caption),
+                      Text(subtitle, style: WzText.caption),
                     ],
                   ),
                 ),
@@ -344,7 +345,7 @@ class _SettingsSwitchRow extends StatelessWidget {
   final String title;
   final String subtitle;
   final bool value;
-  final ValueChanged<bool> onChanged;
+  final ValueChanged<bool>? onChanged;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -359,7 +360,7 @@ class _SettingsSwitchRow extends StatelessWidget {
                 children: [
                   Text(title, style: WzText.sectionTitle.copyWith(fontSize: 14)),
                   const SizedBox(height: 3),
-                  Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: WzText.caption),
+                  Text(subtitle, style: WzText.caption),
                 ],
               ),
             ),

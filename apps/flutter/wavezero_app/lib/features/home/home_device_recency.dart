@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../design/analog198x.dart';
 import '../../design/wavezero_design_system.dart';
 import '../../shared/widgets/wavezero_artwork.dart';
 import '../device_music/device_music_track.dart';
@@ -45,7 +46,7 @@ class WzHomeFreshDeviceSection extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         SizedBox(
-          height: 218,
+          height: 218 + (MediaQuery.textScalerOf(context).scale(14) - 14).clamp(0.0, 42.0).toDouble() * 3,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             physics: const BouncingScrollPhysics(),
@@ -82,14 +83,14 @@ class _FreshDeviceCard extends StatelessWidget {
         width: 142,
         child: WzPressableSurface(
           onTap: onPlay,
-          radius: 28,
-          decoration: WzSurface.sculpted(),
+          radius: Wz198x.active(context) ? 5 : 28,
+          decoration: Wz198x.active(context) ? Wz198x.plate() : WzSurface.sculpted(),
           padding: const EdgeInsets.all(9),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               ClipRRect(
-                borderRadius: BorderRadius.circular(21),
+                borderRadius: BorderRadius.circular(Wz198x.active(context) ? 3 : 21),
                 child: WzArtwork(
                   artworkUrl: track.artworkUri,
                   size: 124,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/curated_demo_picks.dart';
 import '../../catalog/catalog_track_manifest.dart';
+import '../../design/analog198x.dart';
 import '../../design/wavezero_design_system.dart';
 import '../../shared/widgets/wavezero_artwork.dart';
 import '../history/history_presentation.dart';
@@ -44,7 +45,7 @@ class WzHomeCuratedDemoSection extends StatelessWidget {
         Text('A few voices that feel right here.', style: WzText.body),
         const SizedBox(height: 14),
         SizedBox(
-          height: 244,
+          height: 244 + (MediaQuery.textScalerOf(context).scale(14) - 14).clamp(0.0, 42.0).toDouble() * 3,
           child: ListView.separated(
             padding: const EdgeInsets.symmetric(vertical: 4),
             scrollDirection: Axis.horizontal,
@@ -80,8 +81,8 @@ class _HomeCuratedPickCard extends StatelessWidget {
       width: 164,
       child: WzPressableSurface(
         onTap: onPlay,
-        radius: 34,
-        decoration: BoxDecoration(
+        radius: Wz198x.active(context) ? 5 : 34,
+        decoration: Wz198x.active(context) ? Wz198x.plate() : BoxDecoration(
           gradient: const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
@@ -103,7 +104,7 @@ class _HomeCuratedPickCard extends StatelessWidget {
             Stack(
               children: [
                 ClipRRect(
-                  borderRadius: const BorderRadius.only(
+                  borderRadius: Wz198x.active(context) ? BorderRadius.circular(3) : const BorderRadius.only(
                     topLeft: Radius.circular(27),
                     topRight: Radius.circular(38),
                     bottomLeft: Radius.circular(35),
@@ -190,9 +191,9 @@ class WzHomeHistorySection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (continueEntry != null) ...[
-          const Text('Continue Listening', style: WzText.title),
+          Text(wzCopy(context, 'Continue Listening'), style: WzText.title.copyWith(color: Wz198x.active(context) ? Wz198x.ink : WzColors.textPrimary)),
           const SizedBox(height: 4),
-          const Text('Pick up exactly where you left off.', style: WzText.caption),
+          Text(wzCopy(context, 'Pick up exactly where you left off.'), style: WzText.caption.copyWith(color: Wz198x.active(context) ? Wz198x.muted : WzColors.textSubtle)),
           const SizedBox(height: 14),
           _ContinueListeningCard(
             entry: continueEntry!,
@@ -203,7 +204,7 @@ class WzHomeHistorySection extends StatelessWidget {
         ],
         Row(
           children: [
-            const Expanded(child: Text('Recently Played', style: WzText.title)),
+            Expanded(child: Text(wzCopy(context, 'Recently Played'), style: WzText.title.copyWith(color: Wz198x.active(context) ? Wz198x.ink : WzColors.textPrimary))),
             if (entries.isNotEmpty) TextButton(onPressed: onViewAll, child: const Text('View all')),
           ],
         ),
@@ -247,8 +248,8 @@ class _ContinueListeningCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => WzPressableSurface(
         onTap: available ? onPlay : null,
-        radius: 38,
-        decoration: BoxDecoration(
+        radius: Wz198x.active(context) ? 5 : 38,
+        decoration: Wz198x.active(context) ? Wz198x.plate() : BoxDecoration(
           gradient: const LinearGradient(colors: [Color(0xFCFFFFFF), Color(0xEEF5F9FC)]),
           borderRadius: const BorderRadius.only(
             topLeft: Radius.circular(38),
@@ -263,7 +264,7 @@ class _ContinueListeningCard extends StatelessWidget {
         child: Row(
           children: [
             ClipRRect(
-              borderRadius: const BorderRadius.only(
+              borderRadius: Wz198x.active(context) ? BorderRadius.circular(3) : const BorderRadius.only(
                 topLeft: Radius.circular(22),
                 topRight: Radius.circular(28),
                 bottomLeft: Radius.circular(27),
@@ -285,9 +286,9 @@ class _ContinueListeningCard extends StatelessWidget {
                 children: [
                   Text(entry.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: WzText.sectionTitle),
                   const SizedBox(height: 4),
-                  Text(entry.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: WzText.caption),
+                  Text(entry.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: WzText.caption.copyWith(color: Wz198x.active(context) ? Wz198x.muted : WzColors.textSubtle)),
                   const SizedBox(height: 5),
-                  Text(wzHistoryPositionLabel(entry), maxLines: 1, overflow: TextOverflow.ellipsis, style: WzText.caption.copyWith(color: WzColors.accent)),
+                  Text(wzHistoryPositionLabel(entry), maxLines: 1, overflow: TextOverflow.ellipsis, style: WzText.caption.copyWith(color: Wz198x.active(context) ? Wz198x.oxide : WzColors.accent)),
                 ],
               ),
             ),
@@ -326,13 +327,13 @@ class _RecentListeningRow extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           onTap: available ? onPlay : null,
-          borderRadius: BorderRadius.circular(26),
+          borderRadius: BorderRadius.circular(Wz198x.active(context) ? 4 : 26),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 7),
             child: Row(
               children: [
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(Wz198x.active(context) ? 3 : 18),
                   child: WzArtwork(
                     artworkUrl: entry.artworkUrl,
                     size: 52,

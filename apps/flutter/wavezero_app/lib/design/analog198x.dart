@@ -80,7 +80,7 @@ class Wz198x extends ThemeExtension<Wz198x> {
                 BoxShadow(
                     color: Color(0x16000000),
                     offset: Offset(0, 8),
-                    blurRadius: 15),
+                    blurRadius: 8),
               ]
             : const [],
       );
@@ -181,6 +181,7 @@ class Wz198xKey extends StatelessWidget {
     this.selected = false,
     this.primary = false,
     this.showLabel = false,
+    this.compact = false,
   });
   final IconData icon;
   final String label;
@@ -188,6 +189,7 @@ class Wz198xKey extends StatelessWidget {
   final bool selected;
   final bool primary;
   final bool showLabel;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) => Wz198xMechanicalKey(
@@ -200,14 +202,14 @@ class Wz198xKey extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
           child: Padding(
             padding: EdgeInsets.symmetric(
-                vertical: showLabel ? 7 : 9, horizontal: 3),
+                vertical: compact ? 4 : (showLabel ? 7 : 9), horizontal: 3),
             child: Column(
                 mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Wz198xGlyph(
                       icon: icon,
-                      size: primary ? 27 : 20,
+                      size: primary ? 27 : (compact ? 18 : 20),
                       color: onPressed == null
                           ? Wz198x.rule
                           : selected || primary
@@ -437,8 +439,8 @@ class Wz198xTapeFrame extends StatelessWidget {
   final int? durationMs;
   @override
   Widget build(BuildContext context) => Container(
-        constraints: const BoxConstraints(maxWidth: 420),
-        padding: const EdgeInsets.all(12),
+        constraints: const BoxConstraints(maxWidth: 340),
+        padding: const EdgeInsets.all(10),
         decoration: Wz198x.console(context),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -536,6 +538,46 @@ class Wz198xModule extends StatelessWidget {
           ],
         ]),
       );
+}
+
+/// A compact archive/finder header, with optional caller-owned actions.
+/// Unlike a feature card, this keeps the working content above the fold.
+class Wz198xIndexHeading extends StatelessWidget {
+  const Wz198xIndexHeading({super.key, required this.code,
+    required this.title, this.datum, this.actions = const []});
+  final String code;
+  final String title;
+  final String? datum;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(12),
+    decoration: Wz198x.console(context),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [
+        Expanded(child: Text(wzCopy(context, code),
+          style: Wz198x.label.copyWith(color: Wz198x.controlLabel(context)))),
+        const _Wz198xStripes(),
+      ]),
+      const SizedBox(height: 6),
+      Text(wzCopy(context, title), style: TextStyle(
+        color: Wz198x.controlInk(context), fontSize: 27,
+        fontWeight: FontWeight.w800, height: 1.12)),
+      if (datum != null || actions.isNotEmpty) ...[
+        const SizedBox(height: 10),
+        Wrap(spacing: 8, runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            if (datum != null)
+              Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: Wz198x.readout(context),
+                child: Text(datum!, style: Wz198x.display.copyWith(letterSpacing: .2))),
+            ...actions,
+          ]),
+      ],
+    ]),
+  );
 }
 
 /// A no-data message is a calm instrument readout, not a simulated fault.
