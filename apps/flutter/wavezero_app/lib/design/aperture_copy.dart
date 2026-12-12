@@ -17,6 +17,15 @@ String wzTrackCount(BuildContext context, int count) =>
         : '$count ${count == 1 ? 'TRACK' : 'TRACKS'}';
 
 const _ar = <String, String>{
+  'CULTURAL SERIES / 001': 'سلسلة ثقافية / 001',
+  'THE NIGHT WE NEVER LIVED': 'ليلة ما عشناهاش',
+  'A memory made now.': 'ذكرى نصنعها الآن.',
+  'ENTER THE EXPERIENCE': 'ادخل التجربة',
+  'Sessions · WAV · Projects': 'جلسات · WAV · مشروعات',
+  'Continue Listening': 'أكمل الاستماع',
+  'Pick up exactly where you left off.': 'كمّل من المكان اللي وقفت عنده.',
+  'Recently Played': 'آخر ما استمعت إليه',
+
   "Retry native EQ": "إعادة محاولة المعادل",
   "UNAVAILABLE": "غير متاح",
   "Requested settings, not measured audio levels.": "إعدادات مطلوبة، وليست قياسات لمستوى الصوت.",

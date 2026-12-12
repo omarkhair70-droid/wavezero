@@ -8,58 +8,106 @@ import 'memory_cover_export.dart';
 import 'memory_tape_cover.dart';
 import 'memory_tapes_store.dart';
 
+/// A compact editorial invitation, not a second full-screen product hero.
 class Wz198xCultureEntry extends StatelessWidget {
   const Wz198xCultureEntry({super.key, required this.onOpen});
   final VoidCallback onOpen;
+
   @override
   Widget build(BuildContext context) => Material(
         color: Colors.transparent,
         child: InkWell(
           onTap: onOpen,
-          borderRadius: BorderRadius.circular(5),
+          borderRadius: BorderRadius.circular(8),
           child: Ink(
-            decoration: Wz198x.chassis(),
-            padding: const EdgeInsets.all(13),
+            decoration: Wz198x.chassis(raised: false),
+            padding: const EdgeInsets.all(8),
             child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(children: [
-                    const Expanded(
-                        child:
-                            Text('CULTURAL SERIES / 001', style: Wz198x.label)),
-                    Text('198X',
-                        style: Wz198x.label.copyWith(color: Wz198x.oxide)),
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
+                  child: Row(children: [
+                    Expanded(child: Text(wzCopy(context, 'CULTURAL SERIES / 001'),
+                        style: Wz198x.label.copyWith(fontSize: 10))),
+                    Text('198X', style: Wz198x.label.copyWith(color: Wz198x.oxide)),
                   ]),
-                  const SizedBox(height: 10),
-                  Container(
-                      decoration: Wz198x.screen(),
-                      padding: const EdgeInsets.all(14),
-                      child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text('THE NIGHT WE NEVER LIVED',
-                                style: Wz198x.display),
-                            const SizedBox(height: 8),
-                            const Text('A memory made now.',
-                                style: TextStyle(
-                                    fontSize: 25,
-                                    height: 1.06,
-                                    fontWeight: FontWeight.w700,
-                                    color: Color(0xFFF3E6CA),
-                                    letterSpacing: -.8)),
-                            const SizedBox(height: 12),
-                            Row(children: [
-                              const Expanded(
-                                  child: Text('ENTER THE EXPERIENCE',
-                                      style: Wz198x.display)),
-                              const Icon(Icons.arrow_forward_rounded,
-                                  color: Wz198x.amber, size: 18),
-                            ]),
-                          ])),
-                ]),
+                ),
+                const SizedBox(height: 5),
+                Container(
+                  decoration: Wz198x.screen(),
+                  padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+                  child: Row(children: [
+                    Expanded(child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(wzCopy(context, 'THE NIGHT WE NEVER LIVED'),
+                            style: Wz198x.display.copyWith(fontSize: 10)),
+                        const SizedBox(height: 4),
+                        Text(wzCopy(context, 'A memory made now.'),
+                            style: const TextStyle(fontSize: 20, height: 1.15,
+                                fontWeight: FontWeight.w700, color: Wz198x.face,
+                                letterSpacing: -.35)),
+                        const SizedBox(height: 4),
+                        Text(wzCopy(context, 'ENTER THE EXPERIENCE'),
+                            style: Wz198x.display.copyWith(fontSize: 10)),
+                      ],
+                    )),
+                    const SizedBox(width: 8),
+                    Icon(Directionality.of(context) == TextDirection.rtl
+                        ? Icons.arrow_back_rounded : Icons.arrow_forward_rounded,
+                        color: Wz198x.amber, size: 21),
+                  ]),
+                ),
+              ],
+            ),
           ),
         ),
       );
+}
+
+/// A studio access key with the same materials as the transport and index.
+class Wz198xStudioEntry extends StatelessWidget {
+  const Wz198xStudioEntry({super.key, required this.onOpen});
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: 'WaveZero Studio',
+    child: Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onOpen,
+        borderRadius: BorderRadius.circular(5),
+        child: Ink(
+          decoration: Wz198x.screen(),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Row(children: [
+            const Wz198xGlyph(icon: Icons.multitrack_audio_rounded,
+                color: Wz198x.amber, size: 23),
+            const SizedBox(width: 12),
+            Expanded(child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text('WaveZero Studio', style: TextStyle(
+                    color: Wz198x.phosphor, fontSize: 16, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 2),
+                Text(wzCopy(context, 'Sessions · WAV · Projects'),
+                    style: const TextStyle(color: Wz198x.face, fontSize: 12, height: 1.3)),
+              ],
+            )),
+            const SizedBox(width: 8),
+            Icon(Directionality.of(context) == TextDirection.rtl
+                ? Icons.arrow_back_rounded : Icons.arrow_forward_rounded,
+                color: Wz198x.amber, size: 20),
+          ]),
+        ),
+      ),
+    ),
+  );
 }
 
 /// Independent, optional cultural experience. No ticketing, live event claim,

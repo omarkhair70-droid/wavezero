@@ -181,6 +181,7 @@ class Wz198xKey extends StatelessWidget {
     this.selected = false,
     this.primary = false,
     this.showLabel = false,
+    this.compact = false,
   });
   final IconData icon;
   final String label;
@@ -188,6 +189,7 @@ class Wz198xKey extends StatelessWidget {
   final bool selected;
   final bool primary;
   final bool showLabel;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) => Wz198xMechanicalKey(
@@ -200,14 +202,14 @@ class Wz198xKey extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
           child: Padding(
             padding: EdgeInsets.symmetric(
-                vertical: showLabel ? 7 : 9, horizontal: 3),
+                vertical: compact ? 4 : (showLabel ? 7 : 9), horizontal: 3),
             child: Column(
                 mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Wz198xGlyph(
                       icon: icon,
-                      size: primary ? 27 : 20,
+                      size: primary ? 27 : (compact ? 18 : 20),
                       color: onPressed == null
                           ? Wz198x.rule
                           : selected || primary
