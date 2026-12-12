@@ -46,8 +46,11 @@ public final class ProjectStore {
     private File idx(String id) throws IOException { return new File(index,key(id)+".wzp"); }
     private File media(String id) throws IOException { return new File(sources,key(id)+"/source.wav"); }
     private File take(String id,String t) throws IOException {return new File(root,key(id)+"-"+key(t)+".wav");}
+    private File outputPath(Properties p,String k) throws IOException {
+        return new File(outputs,key(p.getProperty(k))+(k.equals("mix")?".wav":".zip"));
+    }
     private File asset(Properties p,String k) throws IOException {
-        File f=new File(outputs,key(p.getProperty(k))+(k.equals("mix")?".wav":".zip"));
+        File f=outputPath(p,k);
         if (!hash(f).equals(p.getProperty(k+"Hash"))) throw new IOException("Output damaged");
         return f;
     }
@@ -85,25 +88,46 @@ public final class ProjectStore {
         Session s=Session.inspect(input,decoder);
         boolean duplicate=idx(s.id).exists();
         if(duplicate) {
-            Properties p=read(s.id);
-            if(!s.sourceHash.equals(p.getProperty("hash"))||!s.coverHash.equals(p.getProperty("art")))
-                throw new IOException("Session ID conflict. Original preserved.");
+            verifyIdentity(s,read(s.id));
         }
         staged=s;
         return map("title",s.title,"id",s.id,"hash",s.sourceHash,"kind",s.kind,"cover",s.cover,
             "duration",Math.round(1000f*s.frames/s.rate),"duplicate",duplicate);
+    }
+    private static void verifyIdentity(Session s, Properties prior) throws IOException {
+        if(!s.sourceHash.equals(prior.getProperty("hash")) || !s.coverHash.equals(prior.getProperty("art"))
+                || !s.title.equals(prior.getProperty("title")) || !s.kind.equals(prior.getProperty("kind"))
+                || !s.createdAt.equals(prior.getProperty("createdAt",s.createdAt)))
+            throw new IOException("Session ID conflict. Original preserved.");
     }
     public Map<String,Object> commit() throws IOException {
         if(staged==null && picked==null) throw new IOException("Choose a source");
         Session s=staged;
         String id=s==null?rawHash:s.id;
         File source=media(id);
-        if(s!=null) s.commit(sources);
-        else if(!source.exists()){
+        if(s!=null) {
+            // A user can reselect the original matching bytes if one component
+            // disappeared. Never replace an existing file, even on a digest conflict.
+            if(idx(id).exists())verifyIdentity(s,read(id));
+            if(idx(id).exists() && Files.isDirectory(source.getParentFile().toPath(),LinkOption.NOFOLLOW_LINKS)){
+                File cover=new File(source.getParentFile(),"cover.png");
+                if(!source.exists() || !cover.exists()){
+                    if(source.exists() && !hash(source).equals(s.sourceHash)
+                            || cover.exists() && !hash(cover).equals(s.coverHash))
+                        throw new IOException("Session ID conflict. Original preserved.");
+                    restoreMissing(source,s.wav,s.sourceHash);
+                    restoreMissing(cover,s.cover,s.coverHash);
+                }
+            }
+            s.commit(sources);
+        } else if(!source.exists()){
             Files.createDirectories(source.getParentFile().toPath());
             File temp=File.createTempFile("copy-",".part",sources);
             try {
-                Files.copy(picked.toPath(),temp.toPath(),StandardCopyOption.REPLACE_EXISTING);
+                try(FileOutputStream out=new FileOutputStream(temp)){
+                    Files.copy(picked.toPath(),out);
+                    out.getFD().sync();
+                }
                 if(!id.equals(hash(temp)))throw new IOException("Selected file changed");
                 Files.move(temp.toPath(),source.toPath(),StandardCopyOption.ATOMIC_MOVE);
             } finally {temp.delete();}
@@ -115,6 +139,7 @@ public final class ProjectStore {
             p.setProperty("kind",s==null?"LOCAL_WAV":s.kind);
             p.setProperty("title",s==null?"WAV · "+id.substring(0,8):s.title);
             p.setProperty("art",s==null?"":s.coverHash);
+            if(s!=null)p.setProperty("createdAt",s.createdAt);
             p.setProperty("duration",Integer.toString(duration(source)));
             p.setProperty("selected","");
             if(!hash(source).equals(p.getProperty("hash")))throw new IOException("Source changed");
@@ -122,6 +147,18 @@ public final class ProjectStore {
         }
         discard();
         return open(id);
+    }
+    private static void restoreMissing(File file,byte[] bytes,String digest) throws IOException {
+        if(Files.exists(file.toPath(),LinkOption.NOFOLLOW_LINKS))return;
+        File tmp=File.createTempFile("restore-",".part",file.getParentFile());
+        try {
+            try(FileOutputStream out=new FileOutputStream(tmp)){
+                out.write(bytes);
+                out.getFD().sync();
+            }
+            if(!digest.equals(hash(tmp))) throw new IOException("Recovery checksum mismatch");
+            Files.move(tmp.toPath(),file.toPath(),StandardCopyOption.ATOMIC_MOVE);
+        } finally {tmp.delete();}
     }
     private static int number(Properties p,String k){return Integer.parseInt(p.getProperty(k,"0"));}
     private static Mix.Edit lane(Properties p,String k) {
@@ -132,11 +169,15 @@ public final class ProjectStore {
         return map("start",e.trimStartMs,"end",e.trimEndMs,"offset",e.offsetMs,"gain",e.gain,"mute",e.mute);
     }
     private static void putLane(Properties p,String k,Map<?,?> m,int ms) throws IOException {
+        if(m==null || !(m.get("mute") instanceof Boolean))throw new IOException("Incomplete lane edit");
         for(String field:new String[]{"start","end","offset","gain","mute"})
             p.setProperty(k+field,String.valueOf(m.get(field)));
-        Mix.Edit e=lane(p,k);
+        Mix.Edit e;
+        try {e=lane(p,k);}
+        catch(NumberFormatException invalid){throw new IOException("Invalid lane edit",invalid);}
         if(e.trimStartMs<0||e.trimEndMs<0||(long)e.trimStartMs+e.trimEndMs>=ms
-                ||e.offsetMs>60000||e.offsetMs< -60000||!(e.gain>=0 && e.gain<=2))
+                ||e.offsetMs>60000||e.offsetMs< -60000
+                ||(long)ms-e.trimStartMs-e.trimEndMs+e.offsetMs<=0||!(e.gain>=0 && e.gain<=2))
             throw new IOException("Invalid lane edit");
     }
     private Map<String,Object> view(Properties p,boolean full) throws IOException {
@@ -150,7 +191,7 @@ public final class ProjectStore {
         if(!hash(f).equals(m.get("hash"))) throw new IOException("Missing or damaged original");
         if(!p.getProperty("art").isEmpty()) {
             Session s=Session.reopen(f.getParentFile(),decoder);
-            if(!s.coverHash.equals(p.getProperty("art")))throw new IOException("Cover changed");
+            verifyIdentity(s,p);
             m.put("cover",s.cover);
             m.put("createdAt",s.createdAt);
         }
@@ -162,7 +203,19 @@ public final class ProjectStore {
                "duration",duration(v),"timingUs",p.getProperty(t+".timingUs")));
         }
         m.put("takes",takes);
-        for(String k:new String[]{"mix","review"}) if(p.containsKey(k))m.put(k,asset(p,k).getAbsolutePath());
+        // Only disposable derivatives may be detached. Preserve any healthy review
+        // package even when the mix must be regenerated, and vice versa.
+        boolean recoverMix=false, recoverReview=false;
+        for(String k:new String[]{"mix","review"}) if(p.containsKey(k)) {
+            File out=outputPath(p,k);
+            if(!out.exists() || !hash(out).equals(p.getProperty(k+"Hash"))) {
+                if(k.equals("mix"))recoverMix=true; else recoverReview=true;
+            } else m.put(k,out.getAbsolutePath());
+        }
+        if(recoverMix || recoverReview)change(p,recoverMix,recoverReview);
+        m.put("outputsRecovered",recoverMix || recoverReview);
+        m.put("reviewTitle",p.getProperty("reviewTitle"));
+        m.put("reviewCredit",p.getProperty("reviewCredit"));
         return m;
     }
     public Map<String,Object> open(String id) throws IOException {return view(read(id),true);}
@@ -184,55 +237,94 @@ public final class ProjectStore {
         for(Map<String,Object> row:list()){
             if(Boolean.TRUE.equals(row.get("missing")))continue;
             String id=(String)row.get("id");
-            Properties p=read(id);
-            File art=new File(media(id).getParentFile(),"cover.png");
-            List<File> files=new ArrayList<>();
-            files.add(media(id));
-            if(p.containsKey("mix"))files.add(new File(outputs,key(p.getProperty("mix"))+".wav"));
-            if(audition!=null)for(String t:p.getProperty("takes","").split(",")) {
-                if(!t.isEmpty()&&take(id,t).getAbsolutePath().equals(audition))files.add(take(id,t));
-            }
-            for(File f:files) if(f.isFile()) {
-                boolean a=f.equals(media(id)), b=f.getParentFile().equals(outputs);
-                String label=a?"":b?" · Mix":" · Take";
-                result.add(map("trackId","device-audio-studio-"+id+"-"+f.getName(),
-                    "title",row.get("title")+label,"albumName","WaveZero Studio",
-                    "contentUri",f.toURI().toASCIIString(),"path",f.getAbsolutePath(),
-                    "artworkUri",art.isFile()?art.toURI().toASCIIString():null,
-                    "durationMs",Mix.duration(f),"sizeBytes",f.length(),"dateAdded",f.lastModified()/1000,
-                    "mimeType","audio/wav","codec","PCM16"));
+            try {
+                Properties p=read(id);
+                File art=new File(media(id).getParentFile(),"cover.png");
+                String artwork=null;
+                if(art.isFile() && matches(art,p.getProperty("art")))artwork=art.toURI().toASCIIString();
+                addLibraryRow(result,row,media(id),p.getProperty("hash"),artwork,"");
+                if(p.containsKey("mix"))
+                    addLibraryRow(result,row,outputPath(p,"mix"),p.getProperty("mixHash"),artwork," · Mix");
+                if(audition!=null)for(String t:p.getProperty("takes","").split(",")) {
+                    if(!t.isEmpty()&&take(id,t).getAbsolutePath().equals(audition))
+                        addLibraryRow(result,row,take(id,t),p.getProperty(t+".hash"),artwork," · Take");
+                }
+            } catch(IOException e) {
+                // A damaged index remains visible on the Studio shelf for recovery.
             }
         }
         return result;
     }
-    private void change(Properties p,boolean invalidateMix,boolean invalidateReview) throws IOException {
-        List<File> old=new ArrayList<>();
-        for(String k:new String[]{"mix","review"})if((k.equals("mix")?invalidateMix:invalidateReview)&&p.containsKey(k)){
-            old.add(asset(p,k));p.remove(k);p.remove(k+"Hash");
+    private static boolean matches(File f,String digest) {
+        try {
+            return Files.isRegularFile(f.toPath(),LinkOption.NOFOLLOW_LINKS) && hash(f).equals(digest);
+        } catch(IOException missing){return false;}
+    }
+    private static void addLibraryRow(List<Map<String,Object>> result,Map<String,Object> row,
+            File f,String digest,String artwork,String label) {
+        if(!matches(f,digest))return;
+        try {
+            result.add(map("trackId","device-audio-studio-"+row.get("id")+"-"+f.getName(),
+                "title",row.get("title")+label,"albumName","WaveZero Studio",
+                "contentUri",f.toURI().toASCIIString(),"path",f.getAbsolutePath(),
+                "artworkUri",artwork,"durationMs",Mix.duration(f),"sizeBytes",f.length(),
+                "dateAdded",f.lastModified()/1000,"mimeType","audio/wav","codec","PCM16"));
+        } catch(IOException damaged){
+            // A broken file cannot block unrelated recordings.
         }
-        save(p);
+    }
+    private void change(Properties p,boolean invalidateMix,boolean invalidateReview) throws IOException {
+        update(p,invalidateMix,invalidateReview,null);
+    }
+    private void update(Properties p,boolean invalidateMix,boolean invalidateReview,File newTake) throws IOException {
+        List<File> old=new ArrayList<>();
+        boolean published=false;
+        try {
+            for(String k:new String[]{"mix","review"}) {
+                if((k.equals("mix")?invalidateMix:invalidateReview)&&p.containsKey(k)){
+                    old.add(outputPath(p,k));p.remove(k);p.remove(k+"Hash");
+                }
+            }
+            if(invalidateReview){p.remove("reviewTitle");p.remove("reviewCredit");}
+            save(p);
+            published=true;
+        } finally {
+            if(!published && newTake!=null)Files.deleteIfExists(newTake.toPath());
+        }
         for(File f:old)Files.deleteIfExists(f.toPath());
     }
     public Map<String,Object> addTake(String id,File wav,long timingUs) throws IOException {
         int ms=duration(wav);
+        open(id);
         Properties p=read(id);
         String t=UUID.randomUUID().toString(), all=p.getProperty("takes","");
         if(all.split(",").length>=32)throw new IOException("Keep up to 32 takes");
         File file=take(id,t);
-        Files.copy(wav.toPath(),file.toPath());
         p.setProperty(t,"Take "+(number(p,"sequence")+1));
         p.setProperty("sequence",String.valueOf(number(p,"sequence")+1));
-        p.setProperty(t+".hash",hash(file));p.setProperty(t+".timingUs",String.valueOf(timingUs));
+        p.setProperty(t+".timingUs",String.valueOf(timingUs));
         p.setProperty("takes",all.isEmpty()?t:all+","+t);p.setProperty("selected",t);
         putLane(p,"v.",edit(new Mix.Edit(0,0,(int)Math.max(-ms+1,Math.min(60000,Math.round(timingUs/1000.0))),1,false)),ms);
-        change(p,true,true);
+        String digest=hash(wav);
+        p.setProperty(t+".hash",digest);
+        File tmp=File.createTempFile("take-",".part",root);
+        try {
+            try(FileOutputStream out=new FileOutputStream(tmp)){
+                Files.copy(wav.toPath(),out);
+                out.getFD().sync();
+            }
+            if(!digest.equals(hash(tmp)) || duration(tmp)!=ms)throw new IOException("Selected take changed");
+            Files.move(tmp.toPath(),file.toPath(),StandardCopyOption.ATOMIC_MOVE);
+        } finally {tmp.delete();}
+        update(p,true,true,file);
         return open(id);
     }
     public File output(String id,boolean review) throws IOException {return asset(read(id),review?"review":"mix");}
     public void monitor(String id, File target) throws IOException {
-        Properties p=read(id);
         open(id);
-        Mix.render(media(id),null,lane(p,"b."),null,target);
+        Mix.Edit backing=lane(read(id),"b.");
+        if(backing.mute || backing.gain==0)return;
+        Mix.render(media(id),null,backing,null,target);
     }
     public Map<String,Object> command(String method,String id,Map<?,?> args) throws IOException {
         open(id);
@@ -241,7 +333,7 @@ public final class ProjectStore {
         switch(method) {
             case "edit":
                 String sel=(String)args.get("selected");
-                if(!sel.isEmpty()&&!p.containsKey(key(sel)))throw new IOException("Select a take");
+                if(sel==null || (!sel.isEmpty()&&!p.containsKey(key(sel))))throw new IOException("Select a take");
                 Properties prev=(Properties)p.clone();
                 p.setProperty("selected",sel);
                 putLane(p,"b.",(Map<?,?>)args.get("backing"),duration(media(id)));
@@ -268,9 +360,21 @@ public final class ProjectStore {
                 String k=mix?"mix":"review", token=UUID.randomUUID().toString();
                 File file=new File(outputs,token+(mix?".wav":".zip"));
                 if(mix)Mix.render(media(id),selected.isEmpty()?null:take(id,selected),lane(p,"b."),lane(p,"v."),file);
-                else Mix.bundle(asset(p,"mix"),(String)args.get("title"),(String)args.get("credit"),
-                        p.getProperty("hash"),Boolean.TRUE.equals(args.get("consent")),file);
-                p.setProperty(k,token);p.setProperty(k+"Hash",hash(file));save(p);break;
+                else {
+                    String title=(String)args.get("title"),credit=(String)args.get("credit");
+                    Mix.bundle(asset(p,"mix"),title,credit,p.getProperty("hash"),
+                            Boolean.TRUE.equals(args.get("consent")),file);
+                    p.setProperty("reviewTitle",title==null?"":title.trim());
+                    p.setProperty("reviewCredit",credit==null?"":credit.trim());
+                }
+                boolean published=false;
+                try {
+                    p.setProperty(k,token);p.setProperty(k+"Hash",hash(file));save(p);
+                    published=true;
+                } finally {
+                    if(!published)Files.deleteIfExists(file.toPath());
+                }
+                break;
             default:throw new IOException("Unknown studio action");
         }
         return open(id);

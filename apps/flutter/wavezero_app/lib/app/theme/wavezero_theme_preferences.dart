@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'wavezero_theme.dart';
@@ -7,7 +8,12 @@ class WzThemePreferences {
 
   Future<WzThemeConfig> load() async {
     final prefs = await SharedPreferences.getInstance();
-    return WzThemeConfig.fromPrefs(prefs);
+    final restored = WzThemeConfig.fromPrefs(prefs);
+    const preview = bool.fromEnvironment('WAVEZERO_198X_PREVIEW') && !kReleaseMode;
+    if (preview && !prefs.containsKey(WzThemeConfig.themePreferenceKey)) {
+      return restored.copyWith(themePreset: WzThemePreset.analog198x);
+    }
+    return restored;
   }
 
   Future<void> save(WzThemeConfig config) async {

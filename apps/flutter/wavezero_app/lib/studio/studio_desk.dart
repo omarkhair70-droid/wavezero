@@ -174,6 +174,10 @@ class _StudioDeskState extends State<StudioDesk> with WidgetsBindingObserver {
   }
 
   String _reason(Object e) {
+    if (e is StateError) {
+      return t('The player is unavailable. Pause playback and retry.',
+          'المشغّل غير متاح حاليًا. أوقف التشغيل مؤقتًا وأعد المحاولة.');
+    }
     if (e is MissingPluginException) {
       return t('Studio needs the Android preview build.',
           'يحتاج الاستوديو إلى نسخة المعاينة لنظام أندرويد.');

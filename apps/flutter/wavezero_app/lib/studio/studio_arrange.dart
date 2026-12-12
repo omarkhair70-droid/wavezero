@@ -27,7 +27,7 @@ extension _Arrange on _StudioDeskState {
     final remaining = duration - start - end;
     final level = ((draft['gain'] as num) * 100).round();
     // Keep at least 1 ms audible, including any advance before timeline zero.
-    final trimLimit = duration - 1 + math.min(offset, 0);
+    final trimLimit = duration - 1 + math.min<int>(offset, 0);
     return [
       _f.tag(_editingVoice ? t('TAKE   /   DRAFT', 'التسجيل   /   مسودة')
           : t('SOURCE   /   DRAFT', 'الأصل   /   مسودة')),

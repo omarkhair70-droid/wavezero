@@ -28,8 +28,8 @@ void main() {
     'mix': '', 'review': '', 'source': '/fixture/source.wav',
   };
   const take = {'id': 't', 'title': 'Voice', 'duration': 2000, 'path': '/fixture/t.wav'};
-  const withTake = {...project, 'takes': [take], 'selected': 't'};
-  const rendered = {...withTake, 'mix': '/fixture/master.wav'};
+  final withTake = {...project, 'takes': [take], 'selected': 't'};
+  final rendered = {...withTake, 'mix': '/fixture/master.wav'};
   setUp(() {
     calls.clear();
     heard.clear();

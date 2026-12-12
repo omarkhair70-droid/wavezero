@@ -56,13 +56,13 @@ class WzQueuePanel extends StatelessWidget {
           if (Wz198x.active(context)) ...[
             Wz198xModule(code: '04 / PLAY PROGRAM', title: 'Sequence',
               subtitle: 'The order in which your music will play.',
-              datum: '${queue.length} TRACKS', icon: Icons.queue_music_rounded),
+              datum: wzTrackCount(context, queue.length), icon: Icons.queue_music_rounded),
             const SizedBox(height: 12),
           ],
           Row(
             children: [
               if (Wz198x.active(context))
-                const Expanded(child: Text('PROGRAM CONTROL', style: Wz198x.label))
+                Expanded(child: Text(wzCopy(context, 'PROGRAM CONTROL'), style: Wz198x.label))
               else const Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -89,8 +89,8 @@ class WzQueuePanel extends StatelessWidget {
             spacing: WzSpacing.xs,
             runSpacing: WzSpacing.xs,
             children: [
-              _QueueStateChip(label: 'Current', value: currentTrack?.title ?? 'none', active: currentTrack != null),
-              _QueueStateChip(label: 'Up next', value: nextTrack?.title ?? 'none', active: nextTrack != null),
+              _QueueStateChip(label: wzCopy(context, 'Current'), value: currentTrack?.title ?? 'none', active: currentTrack != null),
+              _QueueStateChip(label: wzCopy(context, 'Up next'), value: nextTrack?.title ?? 'none', active: nextTrack != null),
               if (showDeveloperDetails) _QueueStateChip(label: 'Auto', value: '$autoAdvanceCount advances', active: autoAdvanceEnabled),
             ],
           ),
@@ -100,7 +100,8 @@ class WzQueuePanel extends StatelessWidget {
             children: [
               Expanded(child: Text(status, maxLines: 2, overflow: TextOverflow.ellipsis, style: WzText.caption)),
               const SizedBox(width: WzSpacing.sm),
-              Switch(value: autoAdvanceEnabled, onChanged: controlsDisabled ? null : onToggleAutoAdvance),
+              Semantics(label: wzCopy(context, 'Auto advance'),
+                child: Switch(value: autoAdvanceEnabled, onChanged: controlsDisabled ? null : onToggleAutoAdvance)),
             ],
           ),
           if (showDeveloperDetails)
@@ -112,7 +113,7 @@ class WzQueuePanel extends StatelessWidget {
             ),
           const SizedBox(height: WzSpacing.md),
           if (queue.isEmpty)
-            const WzEmptyCatalogMessage(message: 'Queue is empty. Add tracks from Library or Search to choose what plays next.')
+            WzEmptyCatalogMessage(message: wzCopy(context, 'Queue is empty. Add tracks from Library or Search to choose what plays next.'))
           else
             ...queue.indexed.map(
               (entry) => _QueueRow(
@@ -202,8 +203,9 @@ class _QueueRow extends StatelessWidget {
             children: [
               if (Wz198x.active(context))
                 Container(width: 44, height: 44, alignment: Alignment.center,
-                  decoration: Wz198x.screen(), child: Text((index + 1).toString().padLeft(2,'0'),
-                    style: Wz198x.display.copyWith(fontSize: 17)))
+                  decoration: Wz198x.readout(context), child: FittedBox(fit: BoxFit.scaleDown,
+                    child: Text((index + 1).toString().padLeft(2,'0'), textDirection: TextDirection.ltr,
+                    style: Wz198x.display.copyWith(fontSize: 17))))
               else WzSculptedIcon(
                 icon: current
                     ? Icons.graphic_eq_rounded
@@ -221,7 +223,7 @@ class _QueueRow extends StatelessWidget {
                   children: [
                     Text(track.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: WzText.sectionTitle),
                     const SizedBox(height: 3),
-                    Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: Wz198x.active(context) ? WzText.caption.copyWith(color: Wz198x.muted) : WzText.caption),
+                    Text(wzCopy(context, label), maxLines: 1, overflow: TextOverflow.ellipsis, style: Wz198x.active(context) ? WzText.caption.copyWith(color: Wz198x.muted) : WzText.caption),
                   ],
                 ),
               ),

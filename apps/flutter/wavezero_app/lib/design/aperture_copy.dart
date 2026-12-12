@@ -1,13 +1,18 @@
 import 'package:flutter/widgets.dart';
 
+bool wzArabic(BuildContext context) =>
+    Localizations.maybeLocaleOf(context)?.languageCode == 'ar' ||
+    Directionality.maybeOf(context) == TextDirection.rtl ||
+    View.of(context).platformDispatcher.locale.languageCode == 'ar';
+
 /// Only pass interface labels. Track titles, artist names and notes stay intact.
 String wzCopy(BuildContext context, String label) {
-  if (Localizations.maybeLocaleOf(context)?.languageCode != 'ar') return label;
+  if (!wzArabic(context)) return label;
   return _ar[label] ?? label;
 }
 
 String wzTrackCount(BuildContext context, int count) =>
-    Localizations.maybeLocaleOf(context)?.languageCode == 'ar'
+    wzArabic(context)
         ? 'عدد المقاطع  $count'
         : '$count ${count == 1 ? 'TRACK' : 'TRACKS'}';
 
@@ -274,5 +279,16 @@ const _ar = <String, String>{
   'Audio profile': 'إعداد الصوت',
   'Current track': 'المقطع الحالي',
   'Your music, when you are ready': 'موسيقاك في انتظارك',
-  'Choose something from Library': 'اختر من المكتبة'
+  'Choose something from Library': 'اختر من المكتبة',
+  'RESULTS': 'نتائج',
+  'Sort Library': 'ترتيب المكتبة',
+  'Checking this device for new music…': 'جارٍ البحث عن موسيقى جديدة على الجهاز…',
+  'Device Music refreshes when you open it.': 'يتم تحديث موسيقى الجهاز عند فتحها.',
+  'Nothing is saved offline yet.': 'لا توجد مقاطع محفوظة للاستماع دون اتصال بعد.',
+  'Your Library is quiet. Add Device Music or come back when your online music is available.': 'مكتبتك فارغة. أضف موسيقى من جهازك أو عد عند توفر اتصال بالإنترنت.',
+  'Nothing matches this search.': 'لا توجد نتائج لهذا البحث.',
+  'Pick something from Library or Search': 'اختر مقطعًا من المكتبة أو البحث',
+  'Tap to open your queue': 'اضغط لفتح قائمة التشغيل',
+  'No tracks yet.': 'لا توجد مقاطع بعد.',
+  'Engine': 'المحرك'
 };

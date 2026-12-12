@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app/curated_demo_picks.dart';
 import '../../catalog/catalog_track_manifest.dart';
 import '../../design/wavezero_design_system.dart';
+import '../../design/aperture_copy.dart';
 import '../../shared/media/track_source.dart';
 import '../../shared/widgets/wavezero_empty_message.dart';
 import '../device_music/device_music_metadata_overrides.dart';
@@ -310,7 +311,7 @@ class WzLibraryCatalogPanel extends StatelessWidget {
                   child: TextField(
                     controller: searchController,
                     decoration: InputDecoration(
-                      hintText: 'Search your music',
+                      hintText: wzCopy(context, 'Search your music'),
                       border: InputBorder.none,
                       enabledBorder: InputBorder.none,
                       focusedBorder: InputBorder.none,
@@ -319,7 +320,7 @@ class WzLibraryCatalogPanel extends StatelessWidget {
                       contentPadding: EdgeInsets.zero,
                       suffixIcon: hasQuery
                           ? IconButton(
-                              tooltip: 'Clear search',
+                              tooltip: wzCopy(context, 'Clear search'),
                               onPressed: onClearSearch,
                               icon: const Icon(Icons.close_rounded, size: 18),
                             )
@@ -328,11 +329,11 @@ class WzLibraryCatalogPanel extends StatelessWidget {
                   ),
                 ),
                 PopupMenuButton<WzLibrarySortMode>(
-                  tooltip: 'Sort Library',
+                  tooltip: wzCopy(context, 'Sort Library'),
                   icon: const Icon(Icons.swap_vert_rounded, color: WzColors.textMuted),
                   onSelected: onSortModeChanged,
                   itemBuilder: (_) => WzLibrarySortMode.values
-                      .map((mode) => PopupMenuItem(value: mode, child: Text(mode.label)))
+                      .map((mode) => PopupMenuItem(value: mode, child: Text(wzCopy(context, mode.label))))
                       .toList(growable: false),
                 ),
               ],
@@ -343,11 +344,12 @@ class WzLibraryCatalogPanel extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  librarySourceFilter == WzLibrarySourceFilter.all ? 'Your music' : wzLibrarySourceFilterShortLabel(librarySourceFilter),
+                  wzCopy(context, librarySourceFilter == WzLibrarySourceFilter.all ? 'Your music' : wzLibrarySourceFilterShortLabel(librarySourceFilter)),
                   style: WzText.title,
                 ),
               ),
-              Text(countLabel, style: WzText.caption),
+              Flexible(child: Text(wzArabic(context)
+                  ? wzTrackCount(context, filteredTrackCount) : countLabel, style: WzText.caption)),
             ],
           ),
           if (deviceViewActive && devicePermissionStatus == 'granted') ...[
@@ -359,8 +361,8 @@ class WzLibraryCatalogPanel extends StatelessWidget {
                 Expanded(
                   child: Text(
                     loading || deviceScanStatus == 'scanning'
-                        ? 'Checking this device for new music…'
-                        : 'Device Music refreshes when you open it.',
+                        ? wzCopy(context, 'Checking this device for new music…')
+                        : wzCopy(context, 'Device Music refreshes when you open it.'),
                     style: WzText.caption,
                   ),
                 ),
@@ -371,13 +373,13 @@ class WzLibraryCatalogPanel extends StatelessWidget {
           if (totalTrackCount == 0)
             WzEmptyCatalogMessage(
               message: offlineMode
-                  ? 'Nothing is saved offline yet.'
-                  : 'Your Library is quiet. Add Device Music or come back when your online music is available.',
+                  ? wzCopy(context, 'Nothing is saved offline yet.')
+                  : wzCopy(context, 'Your Library is quiet. Add Device Music or come back when your online music is available.'),
             )
           else if (tracks.isEmpty)
             WzEmptyCatalogMessage(
               message: hasQuery
-                  ? 'Nothing matches this search.'
+                  ? wzCopy(context, 'Nothing matches this search.')
                   : 'Nothing is in ${wzLibrarySourceFilterShortLabel(librarySourceFilter)} yet.',
             )
           else ...[

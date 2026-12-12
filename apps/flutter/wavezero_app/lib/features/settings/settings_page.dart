@@ -10,6 +10,7 @@ import '../../audio/audio_effects.dart';
 import '../../catalog/audio_quality.dart';
 import '../../catalog/catalog_track_manifest.dart';
 import '../../design/wavezero_design_system.dart';
+import '../../design/aperture_copy.dart';
 import '../../shared/media/media_presentation.dart';
 import '../downloads/downloads_presentation.dart';
 import '../playback/custom_equalizer_page.dart';
@@ -516,8 +517,8 @@ class _WzLoudnessNormalizationTileState extends State<WzLoudnessNormalizationTil
         children: [
           SwitchListTile.adaptive(
             contentPadding: EdgeInsets.zero,
-            title: const Text('Loudness normalization'),
-            subtitle: const Text('Uses ReplayGain tags when tracks provide them. Untagged music stays at its original level.'),
+            title: Text(wzCopy(context, 'Loudness normalization')),
+            subtitle: Text(wzCopy(context, 'Uses ReplayGain tags when tracks provide them. Untagged music stays at its original level.')),
             value: _enabled,
             onChanged: _busy || !_available ? null : (value) => unawaited(_setEnabled(value)),
           ),
@@ -655,16 +656,18 @@ class _WzChannelAudioControlsState extends State<WzChannelAudioControls> {
   Widget build(BuildContext context) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Channel output', style: WzText.sectionTitle),
+          Text(wzCopy(context, 'Channel output'), style: WzText.sectionTitle),
           const SizedBox(height: WzSpacing.xs),
           Row(
             children: [
               const Icon(Icons.surround_sound, size: 20),
               const SizedBox(width: WzSpacing.xs),
-              Expanded(child: Text('Balance · $_balanceLabel', style: WzText.body)),
+              Expanded(child: Text('${wzCopy(context, 'Balance')} · ${wzCopy(context, _balanceLabel)}', style: WzText.body)),
             ],
           ),
-          Slider(
+          Semantics(label: wzCopy(context, 'Balance'), child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Slider(
             min: -1,
             max: 1,
             divisions: 40,
@@ -672,19 +675,20 @@ class _WzChannelAudioControlsState extends State<WzChannelAudioControls> {
             label: _balanceLabel,
             onChanged: _loading || !_available || _balanceBusy ? null : _onBalanceChanged,
             onChangeEnd: _loading || !_available || _balanceBusy ? null : (value) => unawaited(_persistBalance(value)),
-          ),
-          const Row(
+          ))),
+          Row(
+            textDirection: TextDirection.ltr,
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text('L', style: WzText.caption),
-              Text('Center', style: WzText.caption),
+              Text(wzCopy(context, 'Center'), style: WzText.caption),
               Text('R', style: WzText.caption),
             ],
           ),
           SwitchListTile.adaptive(
             contentPadding: EdgeInsets.zero,
-            title: const Text('Mono output'),
-            subtitle: const Text('Mixes left and right together, then sends the same signal to both stereo channels.'),
+            title: Text(wzCopy(context, 'Mono output')),
+            subtitle: Text(wzCopy(context, 'Mixes left and right together, then sends the same signal to both stereo channels.')),
             value: _mono,
             onChanged: _loading || !_available || _monoBusy ? null : (value) => unawaited(_setMono(value)),
           ),
