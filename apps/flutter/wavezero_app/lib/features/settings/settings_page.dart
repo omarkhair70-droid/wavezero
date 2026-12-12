@@ -435,6 +435,20 @@ class WzSettingsPage extends StatelessWidget {
 }
 
 
+Widget _audioSwitch(
+  BuildContext context, {
+  required Text title,
+  required Widget subtitle,
+  required bool value,
+  required ValueChanged<bool>? onChanged,
+}) => SwitchListTile.adaptive(
+  contentPadding: EdgeInsets.zero,
+  title: wzArabic(context) ? Text(wzCopy(context, title.data!)) : title,
+  subtitle: subtitle,
+  value: value,
+  onChanged: onChanged,
+);
+
 class WzLoudnessNormalizationTile extends StatefulWidget {
   const WzLoudnessNormalizationTile({super.key});
 
@@ -515,9 +529,8 @@ class _WzLoudnessNormalizationTileState extends State<WzLoudnessNormalizationTil
   Widget build(BuildContext context) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SwitchListTile.adaptive(
-            contentPadding: EdgeInsets.zero,
-            title: Text(wzCopy(context, 'Loudness normalization')),
+          _audioSwitch(context,
+            title: const Text('Loudness normalization'),
             subtitle: Text(wzCopy(context, 'Uses ReplayGain tags when tracks provide them. Untagged music stays at its original level.')),
             value: _enabled,
             onChanged: _busy || !_available ? null : (value) => unawaited(_setEnabled(value)),
@@ -656,7 +669,10 @@ class _WzChannelAudioControlsState extends State<WzChannelAudioControls> {
   Widget build(BuildContext context) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(wzCopy(context, 'Channel output'), style: WzText.sectionTitle),
+          if (wzArabic(context))
+            Text(wzCopy(context, 'Channel output'), style: WzText.sectionTitle)
+          else
+            Text('Channel output', style: WzText.sectionTitle),
           const SizedBox(height: WzSpacing.xs),
           Row(
             children: [
@@ -685,9 +701,8 @@ class _WzChannelAudioControlsState extends State<WzChannelAudioControls> {
               Text('R', style: WzText.caption),
             ],
           ),
-          SwitchListTile.adaptive(
-            contentPadding: EdgeInsets.zero,
-            title: Text(wzCopy(context, 'Mono output')),
+          _audioSwitch(context,
+            title: const Text('Mono output'),
             subtitle: Text(wzCopy(context, 'Mixes left and right together, then sends the same signal to both stereo channels.')),
             value: _mono,
             onChanged: _loading || !_available || _monoBusy ? null : (value) => unawaited(_setMono(value)),

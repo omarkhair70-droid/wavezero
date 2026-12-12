@@ -7,7 +7,7 @@ permissions:
   contents: read
 concurrency:
   group: aperture-preview-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   profile:
     if: github.head_ref == 'design/aperture-studio-preview' && github.event.pull_request.head.repo.full_name == github.repository
@@ -59,4 +59,46 @@ jobs:
             apps/flutter/wavezero_app/identity.txt
             apps/flutter/wavezero_app/SHA256SUMS
           if-no-files-found: error
+          retention-days: 3
+  emulator:
+    if: github.head_ref == 'design/aperture-studio-preview' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    env:
+      WAVEZERO_198X_PREVIEW: '1'
+    defaults:
+      run:
+        working-directory: apps/flutter/wavezero_app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.1'
+          cache: true
+      - name: Build isolated x86-64 debug candidate
+        run: |
+          flutter config --jdk-dir="$JAVA_HOME"
+          flutter pub get --enforce-lockfile
+          flutter build apk --debug --target-platform android-x64 --dart-define=WAVEZERO_198X_PREVIEW=true
+      - name: Exercise the public app using two generated test tones on a fresh emulator
+        run: |
+          if [[ -e /dev/kvm && ! -w /dev/kvm ]]; then
+            sudo chgrp "$(id -gn)" /dev/kvm
+            sudo chmod g+rw /dev/kvm
+          fi
+          bash tool/preview/run.sh
+      - name: Retain only isolated simulator frames for three days
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-emulator-synthetic
+          path: apps/flutter/wavezero_app/screens/*.png
+          if-no-files-found: warn
           retention-days: 3

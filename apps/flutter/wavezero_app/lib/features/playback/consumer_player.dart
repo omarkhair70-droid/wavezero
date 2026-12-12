@@ -140,7 +140,7 @@ class _WzConsumerNowPlayingPageState extends State<WzConsumerNowPlayingPage> {
                         ),
                         const Spacer(),
                         Flexible(child: Text(
-                          wzCopy(context, 'Now playing'),
+                          wzArabic(context) ? wzCopy(context, 'Now playing') : 'Now Playing',
                           maxLines: 2, overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             color: WzColors.textPrimary,
