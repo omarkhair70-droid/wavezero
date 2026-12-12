@@ -40,6 +40,24 @@ android {
         }
     }
 
+    // The Flutter plugin creates profile. Keep preview resources and permissions
+    // out of the release variant and preserve the original debug install.
+    if (System.getenv("WAVEZERO_198X_PREVIEW") == "1") {
+        buildTypes.configureEach {
+            if (name == "profile") {
+                applicationIdSuffix = ".profile198x"
+                versionNameSuffix = "-198x-profile"
+                resValue("string", "wavezero_app_label", "WaveZero 198X Profile")
+            }
+        }
+        sourceSets.configureEach {
+            if (name == "debug" || name == "profile") {
+                res.srcDir("src/aperture/res")
+                manifest.srcFile("src/aperture/AndroidManifest.xml")
+            }
+        }
+    }
+
     buildTypes {
         getByName("debug") {
             // Opt-in, side-by-side device acceptance; never replace the Play installation.

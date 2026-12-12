@@ -1,0 +1,9 @@
+<resources>
+    <style name="LaunchTheme" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/wz_glass</item>
+        <item name="android:windowSplashScreenBackground">@color/wz_glass</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/wz_aperture_foreground</item>
+        <item name="android:statusBarColor">@color/wz_glass</item>
+        <item name="android:navigationBarColor">@color/wz_glass</item>
+    </style>
+</resources>
