@@ -89,7 +89,7 @@ class WzSearchPage extends StatelessWidget {
         if (Wz198x.active(context))
           Wz198xModule(code: '02 / SIGNAL FINDER', title: 'Search',
             subtitle: 'Find a recording, artist or collection.',
-            datum: hasQuery ? '${results.length} RESULTS' : null,
+            datum: hasQuery ? '${results.length} ${wzCopy(context, 'RESULTS')}' : null,
             icon: Icons.search_rounded)
         else Text('Search', style: WzText.pageTitle.copyWith(fontSize: 31)),
         const SizedBox(height: 18),
@@ -111,7 +111,7 @@ class WzSearchPage extends StatelessWidget {
                   (item) => Padding(
                     padding: const EdgeInsets.only(right: 8),
                     child: ChoiceChip(
-                      label: Text(item.label),
+                      label: Text(wzCopy(context, item.label)),
                       selected: filter == item,
                       onSelected: (_) => onFilterChanged(item),
                     ),
@@ -125,8 +125,8 @@ class WzSearchPage extends StatelessWidget {
           if (recentSearches.isNotEmpty) ...[
             Row(
               children: [
-                const Expanded(child: Text('Recent searches', style: WzText.title)),
-                TextButton(onPressed: onClearRecentSearches, child: const Text('Clear')),
+                Expanded(child: Text(wzCopy(context, 'Recent searches'), style: WzText.title)),
+                TextButton(onPressed: onClearRecentSearches, child: Text(wzCopy(context, 'Clear'))),
               ],
             ),
             const SizedBox(height: 7),
@@ -173,7 +173,7 @@ class WzSearchPage extends StatelessWidget {
         ] else ...[
           Row(
             children: [
-              Expanded(child: Text('Results', style: WzText.title)),
+              Expanded(child: Text(wzCopy(context, 'Results'), style: WzText.title)),
               Text('${results.length}', style: WzText.caption),
             ],
           ),
@@ -226,7 +226,7 @@ class _SearchModeBar extends StatelessWidget {
                   boxShadow: WzSurface.softShadows,
                 ),
                 alignment: Alignment.center,
-                child: Text('Your music', style: WzText.caption.copyWith(color: WzColors.textPrimary, fontWeight: FontWeight.w700)),
+                child: Text(wzCopy(context, 'Your music'), style: WzText.caption.copyWith(color: WzColors.textPrimary, fontWeight: FontWeight.w700)),
               ),
             ),
             const SizedBox(width: 4),
@@ -234,7 +234,7 @@ class _SearchModeBar extends StatelessWidget {
               child: TextButton.icon(
                 onPressed: onOpenWeb,
                 icon: const Icon(Icons.language_rounded, size: 17),
-                label: const Text('Web'),
+                label: Text(wzCopy(context, 'Web')),
               ),
             ),
           ],
@@ -268,8 +268,8 @@ class _SearchField extends StatelessWidget {
                 controller: controller,
                 textInputAction: TextInputAction.search,
                 onSubmitted: onSubmitted,
-                decoration: const InputDecoration(
-                  hintText: 'Songs, artists, collections…',
+                decoration: InputDecoration(
+                  hintText: wzCopy(context, 'Songs, artists, collections…'),
                   border: InputBorder.none,
                   enabledBorder: InputBorder.none,
                   focusedBorder: InputBorder.none,
@@ -279,7 +279,7 @@ class _SearchField extends StatelessWidget {
             ),
             if (hasQuery)
               IconButton(
-                tooltip: 'Clear search',
+                tooltip: wzCopy(context, 'Clear search'),
                 onPressed: onClearQuery,
                 icon: const Icon(Icons.close_rounded, size: 19),
               ),
@@ -349,7 +349,7 @@ class _SearchResultRow extends StatelessWidget {
                     Text(result.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: WzText.caption),
                     if (!result.available) ...[
                       const SizedBox(height: 2),
-                      Text('Unavailable right now', style: WzText.caption.copyWith(fontSize: 10.5, color: WzColors.warning)),
+                      Text(wzCopy(context, 'Unavailable right now'), style: WzText.caption.copyWith(fontSize: 10.5, color: WzColors.warning)),
                     ],
                   ],
                 ),
@@ -358,22 +358,22 @@ class _SearchResultRow extends StatelessWidget {
                 const Icon(Icons.arrow_forward_ios_rounded, size: 15, color: WzColors.textSubtle)
               else ...[
                 WzSculptedIconButton(
-                  tooltip: 'Play',
+                  tooltip: wzCopy(context, 'Play'),
                   icon: Icons.play_arrow_rounded,
                   size: 38,
                   iconSize: 19,
                   onPressed: result.available ? onPlay : null,
                 ),
                 PopupMenuButton<String>(
-                  tooltip: 'More',
+                  tooltip: wzCopy(context, 'More'),
                   icon: const Icon(Icons.more_horiz_rounded, color: WzColors.textMuted),
                   onSelected: (value) {
                     if (value == 'queue') onAddToQueue();
                     if (value == 'collection') onAddToCollection();
                   },
                   itemBuilder: (_) => [
-                    PopupMenuItem(enabled: result.available, value: 'queue', child: const Text('Add to queue')),
-                    PopupMenuItem(enabled: result.available, value: 'collection', child: const Text('Add to collection')),
+                    PopupMenuItem(enabled: result.available, value: 'queue', child: Text(wzCopy(context, 'Add to queue'))),
+                    PopupMenuItem(enabled: result.available, value: 'collection', child: Text(wzCopy(context, 'Add to collection'))),
                   ],
                 ),
               ],
@@ -425,11 +425,12 @@ class _DiscoveryGrid extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text('Browse', style: WzText.title),
+        Text(wzCopy(context, 'Browse'), style: WzText.title),
         const SizedBox(height: 12),
         LayoutBuilder(
           builder: (context, constraints) {
-            final width = (constraints.maxWidth - 10) / 2;
+            final width = MediaQuery.textScalerOf(context).scale(16) > 20
+                ? constraints.maxWidth : (constraints.maxWidth - 10) / 2;
             return Wrap(
               spacing: 10,
               runSpacing: 10,
@@ -461,7 +462,7 @@ class _DiscoveryTile extends StatelessWidget {
           children: [
             WzSculptedIcon(icon: icon, size: 42, iconSize: 18, color: WzColors.accent),
             const SizedBox(height: 13),
-            Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: WzText.sectionTitle.copyWith(fontSize: 14)),
+            Text(wzCopy(context, title), maxLines: 1, overflow: TextOverflow.ellipsis, style: WzText.sectionTitle.copyWith(fontSize: 14)),
             const SizedBox(height: 4),
             Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: WzText.caption),
           ],
@@ -490,17 +491,17 @@ class _QuietSearchEmpty extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(title, style: WzText.title),
+            Text(wzCopy(context, title), style: WzText.title),
             const SizedBox(height: 6),
-            Text(subtitle, style: WzText.body),
+            Text(wzCopy(context, subtitle), style: WzText.body),
             const SizedBox(height: 16),
             Wrap(
               spacing: 9,
               runSpacing: 9,
               children: [
-                WzPrimaryAction(label: 'Search Web', icon: Icons.language_rounded, onPressed: onSearchWeb),
-                OutlinedButton.icon(onPressed: onImportDeviceMusic, icon: const Icon(Icons.phone_android_rounded), label: const Text('Device Music')),
-                OutlinedButton.icon(onPressed: onLoadCatalog, icon: const Icon(Icons.refresh_rounded), label: const Text('Try online music')),
+                WzPrimaryAction(label: wzCopy(context, 'Search Web'), icon: Icons.language_rounded, onPressed: onSearchWeb),
+                OutlinedButton.icon(onPressed: onImportDeviceMusic, icon: const Icon(Icons.phone_android_rounded), label: Text(wzCopy(context, 'Device Music'))),
+                OutlinedButton.icon(onPressed: onLoadCatalog, icon: const Icon(Icons.refresh_rounded), label: Text(wzCopy(context, 'Try online music'))),
               ],
             ),
           ],

@@ -24,6 +24,7 @@ private const val DEVICE_MUSIC_PERMISSION_PREFS = "wavezero_device_music_permiss
 private const val DEVICE_MUSIC_PERMISSION_REQUESTED_KEY = "wavezero.device_music_permission_requested"
 
 class MainActivity : FlutterActivity() {
+    private var studio: StudioBridge? = null
     private var appStartedAtMs: Long = 0L
     private var audioPlayerManager: AudioPlayerManager? = null
     private var pendingDeviceMusicPermissionResult: MethodChannel.Result? = null
@@ -42,6 +43,13 @@ class MainActivity : FlutterActivity() {
         )
         audioPlayerManager = manager
         manager.markScreenReady()
+        if (packageName == "com.omarkhair.wavezero.profile198x" ||
+            packageName == "com.omarkhair.wavezero.preview198x") {
+            val bridge = StudioBridge(this) { manager.pause() }
+            studio = bridge
+            MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "wavezero/studio")
+                .setMethodCallHandler(bridge)
+        }
 
         flutterEngine.platformViewsController.registry.registerViewFactory(
             WaveZeroWebViewFactory.VIEW_TYPE,
@@ -69,19 +77,33 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (studio?.result(requestCode, resultCode, data) == true) return
         if (playlistFileBridge?.onActivityResult(requestCode, resultCode, data) == true) return
         super.onActivityResult(requestCode, resultCode, data)
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (studio?.permission(requestCode) == true) return
         if (requestCode != REQUEST_DEVICE_MUSIC_PERMISSION) return
         val result = pendingDeviceMusicPermissionResult ?: return
         pendingDeviceMusicPermissionResult = null
         result.success(deviceMusicPermissionStatusMap())
     }
 
+    override fun onResume() {
+        super.onResume()
+        studio?.resume()
+    }
+
+    override fun onPause() {
+        studio?.pause()
+        super.onPause()
+    }
+
     override fun onDestroy() {
+        studio?.dispose()
+        studio = null
         pendingDeviceMusicPermissionResult?.success(deviceMusicPermissionStatusMap(message = "Permission request was cancelled."))
         pendingDeviceMusicPermissionResult = null
         playlistFileBridge?.dispose()

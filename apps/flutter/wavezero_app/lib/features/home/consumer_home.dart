@@ -11,12 +11,20 @@ import '../../playback/playback_metrics.dart';
 import '../../shared/widgets/wavezero_artwork.dart';
 
 class WzConsumerHomeHero extends StatelessWidget {
-  const WzConsumerHomeHero({super.key, required this.themeConfig});
+  const WzConsumerHomeHero({
+    super.key, required this.themeConfig, this.hasTrack = false,
+    this.onDevice, this.onLibrary,
+  });
+  final bool hasTrack;
+  final VoidCallback? onDevice;
+  final VoidCallback? onLibrary;
 
   final WzThemeConfig themeConfig;
 
   @override
-  Widget build(BuildContext context) => themeConfig.isAnalog ? const Wz198xHomePanel() : Container(
+  Widget build(BuildContext context) => themeConfig.isAnalog
+      ? Wz198xHomePanel(hasTrack: hasTrack, onDevice: onDevice, onLibrary: onLibrary)
+      : Container(
         constraints: const BoxConstraints(minHeight: 148),
         decoration: BoxDecoration(
           gradient: const LinearGradient(
@@ -127,6 +135,8 @@ class WzConsumerNowCard extends StatelessWidget {
       return Wz198xPlaybackCard(
         title: title, subtitle: subtitle, hasTrack: hasTrack,
         isPlaying: metrics.isPlaying, progress: progressValue,
+        knownDuration: (metrics.durationMs ?? manifest?.durationMs ?? 0) > 0,
+        hasError: metrics.playbackError?.isNotEmpty ?? false,
         onOpen: hasTrack ? onOpen : null,
         onPlayPause: controlsDisabled || !hasTrack ? null : onPlayPause,
         artwork: WzArtwork(artworkUrl: manifest?.artworkUrl, size: 52,

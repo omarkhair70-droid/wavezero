@@ -1,0 +1,104 @@
+name: Isolated WaveZero preview
+on:
+  pull_request:
+    branches: [design/198x-native-foundation]
+    paths: ['apps/flutter/wavezero_app/**', '.github/workflows/aperture-preview.yml']
+permissions:
+  contents: read
+concurrency:
+  group: aperture-preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+jobs:
+  profile:
+    if: github.head_ref == 'design/aperture-studio-preview' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      WAVEZERO_198X_PREVIEW: '1'
+    defaults:
+      run:
+        working-directory: apps/flutter/wavezero_app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.1'
+          cache: true
+      - name: Test session handling
+        run: |
+          classes=$(mktemp -d)
+          javac -encoding UTF-8 -d "$classes" android/app/src/main/java/com/omarkhair/wavezero/studio/*.java tool/session_test/SessionTest.java
+          java -Xmx96m -Djava.awt.headless=true -cp "$classes" SessionTest
+      - name: Build opt-in profile APK
+        run: |
+          flutter config --jdk-dir="$JAVA_HOME"
+          flutter pub get --enforce-lockfile
+          flutter build apk --profile --target-platform android-arm64 --dart-define=WAVEZERO_198X_PREVIEW=true
+      - name: Check application identity before upload
+        run: |
+          apk=build/app/outputs/flutter-apk/app-profile.apk
+          bt=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$bt/aapt" dump badging "$apk" > identity.txt
+          grep -F "package: name='com.omarkhair.wavezero.profile198x'" identity.txt
+          grep -F "native-code: 'arm64-v8a'" identity.txt
+          grep -F "android.permission.RECORD_AUDIO" identity.txt
+          "$bt/apksigner" verify "$apk"
+          sha256sum "$apk" | tee SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wavezero-isolated-profile-arm64
+          path: |
+            apps/flutter/wavezero_app/build/app/outputs/flutter-apk/app-profile.apk
+            apps/flutter/wavezero_app/identity.txt
+            apps/flutter/wavezero_app/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 3
+  emulator:
+    if: github.head_ref == 'design/aperture-studio-preview' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    env:
+      WAVEZERO_198X_PREVIEW: '1'
+    defaults:
+      run:
+        working-directory: apps/flutter/wavezero_app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.1'
+          cache: true
+      - name: Build isolated x86-64 debug candidate
+        run: |
+          flutter config --jdk-dir="$JAVA_HOME"
+          flutter pub get --enforce-lockfile
+          flutter build apk --debug --target-platform android-x64 --dart-define=WAVEZERO_198X_PREVIEW=true
+      - name: Exercise the public app using two generated test tones on a fresh emulator
+        run: |
+          if [[ -e /dev/kvm && ! -w /dev/kvm ]]; then
+            sudo chgrp "$(id -gn)" /dev/kvm
+            sudo chmod g+rw /dev/kvm
+          fi
+          bash tool/preview/run.sh
+      - name: Retain only isolated simulator frames for three days
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-emulator-synthetic
+          path: apps/flutter/wavezero_app/screens/*.png
+          if-no-files-found: warn
+          retention-days: 3

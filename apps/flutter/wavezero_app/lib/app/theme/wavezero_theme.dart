@@ -12,17 +12,22 @@ class WzThemeConfig {
   const WzThemeConfig({
     this.themePreset = WzThemePreset.porcelain,
     this.accentPreset = WzAccentPreset.mistBlue,
+    this.graphiteControls = false,
   });
 
   static const themePreferenceKey = 'wavezero.theme_preset';
   static const accentPreferenceKey = 'wavezero.accent_preset';
 
+  // Separate from edition and accent so old builds can ignore this option.
+  static const finishPreferenceKey = 'wavezero.aperture_graphite';
+  final bool graphiteControls;
   final WzThemePreset themePreset;
   final WzAccentPreset accentPreset;
 
-  WzThemeConfig copyWith({WzThemePreset? themePreset, WzAccentPreset? accentPreset}) => WzThemeConfig(
+  WzThemeConfig copyWith({WzThemePreset? themePreset, WzAccentPreset? accentPreset, bool? graphiteControls}) => WzThemeConfig(
         themePreset: themePreset ?? this.themePreset,
         accentPreset: accentPreset ?? this.accentPreset,
+        graphiteControls: graphiteControls ?? this.graphiteControls,
       );
 
   bool get isAnalog => themePreset == WzThemePreset.analog198x;
@@ -82,8 +87,8 @@ class WzThemeConfig {
       onPrimary: Colors.white,
     );
     final baseText = ThemeData.light().textTheme.apply(
-          bodyColor: WzColors.textPrimary,
-          displayColor: WzColors.textPrimary,
+          bodyColor: isAnalog ? Wz198x.ink : WzColors.textPrimary,
+          displayColor: isAnalog ? Wz198x.ink : WzColors.textPrimary,
         );
     return ThemeData(
       brightness: Brightness.light,
@@ -111,6 +116,7 @@ class WzThemeConfig {
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(isAnalog ? 4 : 999)),
+          minimumSize: isAnalog ? const Size(48, 48) : null,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -119,6 +125,7 @@ class WzThemeConfig {
           side: BorderSide(color: isAnalog ? Wz198x.rule : WzColors.border),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(isAnalog ? 4 : 999)),
+          minimumSize: isAnalog ? const Size(48, 48) : null,
         ),
       ),
       textButtonTheme: TextButtonThemeData(
@@ -158,12 +165,15 @@ class WzThemeConfig {
         elevation: 0,
         type: BottomNavigationBarType.fixed,
       ),
-      extensions: isAnalog ? const [Wz198x()] : const [],
+      extensions: isAnalog ? [Wz198x(graphiteControls: graphiteControls)] : const [],
+      materialTapTargetSize: isAnalog ? MaterialTapTargetSize.padded : null,
+      visualDensity: isAnalog ? VisualDensity.standard : null,
       useMaterial3: true,
     );
   }
 
   static WzThemeConfig fromPrefs(SharedPreferences prefs) => WzThemeConfig(
+        graphiteControls: prefs.getBool(finishPreferenceKey) ?? false,
         themePreset: WzThemePreset.values.firstWhere(
           (preset) => preset.name == prefs.getString(themePreferenceKey),
           orElse: () => WzThemePreset.porcelain,

@@ -62,7 +62,7 @@ class WzConsumerSettingsPage extends StatelessWidget {
                 onPressed: onBack,
               ),
               const SizedBox(width: 13),
-              Expanded(child: Text('Settings', style: WzText.pageTitle.copyWith(fontSize: 30))),
+              Expanded(child: Text(wzCopy(context, 'Settings'), style: WzText.pageTitle.copyWith(fontSize: 30))),
             ],
           ),
           const SizedBox(height: 24),
@@ -74,38 +74,57 @@ class WzConsumerSettingsPage extends StatelessWidget {
           ],
           if (themeConfig != null && onThemeConfigChanged != null) ...[
             _SettingsGroup(
-              title: 'Appearance',
+              title: wzCopy(context, 'Appearance'),
               children: [
                 _SettingsChoiceRow(
                   icon: Icons.tune_rounded,
-                  title: 'Listening system',
-                  subtitle: themeConfig!.themePreset.label,
+                  title: wzCopy(context, 'Listening system'),
+                  subtitle: wzCopy(context, themeConfig!.themePreset.label),
                   child: Wrap(
                     spacing: 7, runSpacing: 7,
                     children: WzThemePreset.values.map((preset) => ChoiceChip(
-                      label: Text(preset.label),
+                      label: Text(wzCopy(context, preset.label)),
                       selected: themeConfig!.themePreset == preset,
                       onSelected: (_) => onThemeConfigChanged!(
                         themeConfig!.copyWith(themePreset: preset)),
                     )).toList(growable: false),
                   ),
                 ),
+                if (themeConfig!.isAnalog)
+                  _SettingsChoiceRow(
+                    icon: Icons.contrast_rounded,
+                    title: wzCopy(context, 'Control finish'),
+                    subtitle: wzCopy(context, 'Transport, keys and readouts'),
+                    child: Wrap(spacing: 8, runSpacing: 8, children: [
+                      for (final graphite in [false, true])
+                        ChoiceChip(
+                          avatar: CircleAvatar(
+                            backgroundColor: graphite ? Wz198x.nightFace : Wz198x.metal,
+                          ),
+                          label: Text(wzCopy(context, graphite ? 'Graphite' : 'Ivory')),
+                          selected: themeConfig!.graphiteControls == graphite,
+                          onSelected: (_) => onThemeConfigChanged!(
+                            themeConfig!.copyWith(graphiteControls: graphite),
+                          ),
+                        ),
+                    ]),
+                  ),
               ],
             ),
             const SizedBox(height: 20),
           ],
           _SettingsGroup(
-            title: 'Audio',
+            title: wzCopy(context, 'Audio'),
             children: [
               if (Wz198x.active(context) && onOpenSoundConsole != null) ...[
-                _SettingsActionRow(icon: Icons.tune_rounded, title: 'Sound Console',
-                  subtitle: 'Equalizer, channel output and listening controls.',
+                _SettingsActionRow(icon: Icons.tune_rounded, title: wzCopy(context, 'Sound Console'),
+                  subtitle: wzCopy(context, 'Equalizer, channel output and listening controls.'),
                   onTap: onOpenSoundConsole),
                 const _SettingsDivider(),
               ],
               _SettingsChoiceRow(
                 icon: Icons.headphones_rounded,
-                title: 'Audio quality',
+                title: wzCopy(context, 'Audio quality'),
                 subtitle: preferredAudioQuality.label,
                 child: Wrap(
                   spacing: 7,
@@ -136,11 +155,11 @@ class WzConsumerSettingsPage extends StatelessWidget {
           ),
           const SizedBox(height: 20),
           _SettingsGroup(
-            title: 'Downloads & storage',
+            title: wzCopy(context, 'Downloads & storage'),
             children: [
               _SettingsSwitchRow(
                 icon: Icons.download_done_rounded,
-                title: 'Smart Downloads',
+                title: wzCopy(context, 'Smart Downloads'),
                 subtitle: 'Keep what you are listening to ready offline.',
                 value: smartDownloadsEnabled,
                 onChanged: onSmartDownloadsChanged,

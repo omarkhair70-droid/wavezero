@@ -36,7 +36,10 @@ class _Wz198xSoundConsoleState extends State<Wz198xSoundConsole> {
 
   Future<void> _select(AudioEffectProfile profile) async {
     if (_busy) return;
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _profile = profile;
+    });
     try {
       final result = await widget.onProfileChanged(profile);
       if (!mounted) return;
@@ -89,16 +92,16 @@ class _Wz198xSoundConsoleState extends State<Wz198xSoundConsole> {
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Wz198x.paper,
         appBar: AppBar(
-            backgroundColor: Wz198x.paper, title: const Text('Sound Console')),
+            backgroundColor: Wz198x.paper, title: Text(wzCopy(context, 'Sound Console'))),
         body: SafeArea(
             child: ListView(
           padding: const EdgeInsets.fromLTRB(18, 8, 18, 32),
           children: [
             const Wz198xModule(
                 code: '09 / SOUND CONSOLE',
-                title: 'The sound is yours.',
+                title: 'SIGNAL',
                 subtitle:
-                    'A listening instrument. Shape the sound, not the recording.',
+                    'Playback adjustments leave the recording unchanged.',
                 icon: Icons.tune_rounded),
             const SizedBox(height: 14),
             WzGlassCard(
@@ -106,8 +109,8 @@ class _Wz198xSoundConsoleState extends State<Wz198xSoundConsole> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                   Row(children: [
-                    const Expanded(
-                        child: Text('TONE / PROFILE', style: Wz198x.label)),
+                    Expanded(
+                        child: Text(wzCopy(context, 'TONE / PROFILE'), style: Wz198x.label)),
                     WzSculptedIconButton(
                         icon: Icons.refresh_rounded,
                         tooltip: 'Refresh native status',
@@ -117,21 +120,20 @@ class _Wz198xSoundConsoleState extends State<Wz198xSoundConsole> {
                   const SizedBox(height: 9),
                   Container(
                     padding: const EdgeInsets.all(12),
-                    decoration: Wz198x.screen(),
+                    decoration: Wz198x.readout(context),
                     child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('REQUESTED / ${_profile.label.toUpperCase()}',
+                          Text('${wzCopy(context, 'REQUESTED')} / ${wzCopy(context, _profile.label).toUpperCase()}',
                               style: Wz198x.display),
                           const SizedBox(height: 7),
-                          Text(
-                              _busy
-                                  ? 'ENGINE / READING'
-                                  : 'ENGINE / ${_result.status.label.toUpperCase()}',
-                              style: Wz198x.display
-                                  .copyWith(fontSize: 16, letterSpacing: .4)),
+                          Semantics(liveRegion: true, child: Text(
+                            '${wzCopy(context, 'ENGINE')} / ${wzCopy(context, _busy ? 'READING' : _result.status.label.toUpperCase())}',
+                            style: Wz198x.display.copyWith(
+                              color: Wz198x.phosphor, fontSize: 16, letterSpacing: .4),
+                          )),
                           const SizedBox(height: 6),
-                          Text(_result.message,
+                          if (!_busy) Text(_result.message,
                               style: const TextStyle(
                                   color: Color(0xFFF3E6CA),
                                   fontSize: 12,
@@ -143,12 +145,12 @@ class _Wz198xSoundConsoleState extends State<Wz198xSoundConsole> {
                     for (final p in AudioEffectProfile.values
                         .where((p) => p != AudioEffectProfile.custom))
                       ChoiceChip(
-                          label: Text(p.shortLabel),
+                          label: Text(wzCopy(context, p.shortLabel)),
                           selected: p == _profile,
                           onSelected: _busy ? null : (_) => _select(p)),
                   ]),
                   const SizedBox(height: 12),
-                  Text(_profile.description,
+                  Text(wzCopy(context, _profile.description),
                       style: const TextStyle(
                           color: Wz198x.muted, fontSize: 12, height: 1.4)),
                   const SizedBox(height: 12),
@@ -159,35 +161,35 @@ class _Wz198xSoundConsoleState extends State<Wz198xSoundConsole> {
                   FilledButton.icon(
                       onPressed: _busy ? null : _openCustom,
                       icon: const Icon(Icons.tune_rounded),
-                      label: const Text('Tune Custom EQ')),
+                      label: Text(wzCopy(context, 'Tune Custom EQ'))),
                   const SizedBox(height: 5),
                   if (_profile != AudioEffectProfile.off)
                     OutlinedButton(
                         onPressed: _busy
                             ? null
                             : () => _select(AudioEffectProfile.off),
-                        child: const Text('Off / Original')),
-                  const Text(
-                      'Off disables native EQ. Other output controls keep their own settings.',
-                      style: TextStyle(color: Wz198x.muted, fontSize: 11)),
+                        child: Text(wzCopy(context, 'Off / Original'))),
+                  Text(
+                      wzCopy(context, 'Off disables native EQ. Other output controls keep their own settings.'),
+                      style: const TextStyle(color: Wz198x.muted, fontSize: 11)),
                 ])),
             const SizedBox(height: 16),
-            const WzGlassCard(
+            WzGlassCard(
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                  Text('10 / OUTPUT STAGE', style: Wz198x.label),
+                  Text(wzCopy(context, '10 / OUTPUT STAGE'), style: Wz198x.label),
                   SizedBox(height: 12),
                   WzLoudnessNormalizationTile(),
                   Divider(height: 28),
                   WzChannelAudioControls(),
                 ])),
             const SizedBox(height: 16),
-            const WzGlassCard(
+            WzGlassCard(
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                  Text('11 / TAPE HANDOFF', style: Wz198x.label),
+                  Text(wzCopy(context, '11 / TAPE HANDOFF'), style: Wz198x.label),
                   SizedBox(height: 12),
                   WzCrossfadeControls(),
                 ])),
@@ -203,7 +205,7 @@ class _ToneRegisters extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const Text('REQUESTED GAINS / dB', style: Wz198x.label),
+        Text(wzCopy(context, 'REQUESTED GAINS / dB'), style: Wz198x.label),
         const SizedBox(height: 7),
         for (final entry in <(String, double)>[
           ('LOW', profile.bassGainDb),
@@ -218,9 +220,10 @@ class _ToneRegisters extends StatelessWidget {
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                 decoration: Wz198x.indexRow(),
                 child: Row(children: [
-                  Expanded(child: Text(entry.$1, style: Wz198x.label)),
+                  Expanded(child: Text(wzCopy(context, entry.$1), style: Wz198x.label)),
                   Text(
                       '${entry.$2 > 0 ? '+' : ''}${entry.$2.toStringAsFixed(1)}',
+                      textDirection: TextDirection.ltr,
                       style: Wz198x.display.copyWith(color: Wz198x.ink)),
                 ]),
               )),

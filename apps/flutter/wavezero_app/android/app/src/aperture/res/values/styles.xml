@@ -1,0 +1,11 @@
+<resources>
+    <color name="wz_glass">#242E27</color>
+    <style name="LaunchTheme" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@drawable/wz_launch</item>
+        <item name="android:statusBarColor">@color/wz_glass</item>
+        <item name="android:navigationBarColor">@color/wz_glass</item>
+    </style>
+    <style name="NormalTheme" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/wz_glass</item>
+    </style>
+</resources>

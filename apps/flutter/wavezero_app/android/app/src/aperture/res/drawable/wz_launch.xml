@@ -1,0 +1,5 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/wz_glass"/>
+    <item android:gravity="center" android:width="152dp" android:height="152dp"
+        android:drawable="@drawable/wz_aperture_foreground"/>
+</layer-list>

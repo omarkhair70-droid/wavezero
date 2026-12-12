@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../design/wavezero_design_system.dart';
+import '../../design/aperture_copy.dart';
 
 class WzCrossfadeControls extends StatefulWidget {
   const WzCrossfadeControls({super.key});
@@ -112,10 +113,10 @@ class _WzCrossfadeControlsState extends State<WzCrossfadeControls> {
   Widget build(BuildContext context) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Crossfade', style: WzText.sectionTitle),
+          Text(wzCopy(context, 'Crossfade'), style: WzText.sectionTitle),
           const SizedBox(height: WzSpacing.xs),
-          const Text(
-            'Overlaps the already-prepared next track near the natural end. EQ, ReplayGain, balance, and mono stay in the same sound-engine path.',
+          Text(
+            wzCopy(context, 'Overlaps the already-prepared next track near the natural end. EQ, ReplayGain, balance, and mono stay in the same sound-engine path.'),
             style: WzText.caption,
           ),
           const SizedBox(height: WzSpacing.sm),
@@ -125,7 +126,7 @@ class _WzCrossfadeControlsState extends State<WzCrossfadeControls> {
             children: _durationsMs
                 .map(
                   (duration) => ChoiceChip(
-                    label: Text(_label(duration)),
+                    label: Text(wzCopy(context, _label(duration))),
                     selected: _durationMs == duration,
                     onSelected: _busy || !_available ? null : (_) => unawaited(_setDuration(duration)),
                   ),

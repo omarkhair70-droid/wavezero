@@ -33,7 +33,7 @@ class WaveZeroBottomShell extends StatelessWidget {
             ],
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 6),
-              decoration: Wz198x.active(context) ? Wz198x.chassis() : BoxDecoration(
+              decoration: Wz198x.active(context) ? Wz198x.console(context) : BoxDecoration(
                 gradient: const LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,

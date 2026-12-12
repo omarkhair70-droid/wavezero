@@ -86,11 +86,12 @@ class _WzCustomEqualizerPageState extends State<WzCustomEqualizerPage> {
           if (raw is! Map) continue;
           final frequency = raw['frequencyHz'];
           final gain = raw['gainDb'];
-          if (frequency is num && gain is num) {
+          if (frequency is num && frequency.isFinite && gain is num && gain.isFinite) {
             byFrequency[frequency.toInt()] =
                 gain.toDouble().clamp(-6.0, 6.0).toDouble();
           }
         }
+        _available = _frequencies.every(byFrequency.containsKey);
         _bands = _frequencies
             .map(
               (frequencyHz) => WzCustomEqBand(
@@ -100,7 +101,6 @@ class _WzCustomEqualizerPageState extends State<WzCustomEqualizerPage> {
             )
             .toList(growable: false);
       }
-      _available = rawBands is List;
       _status = _available
           ? 'Custom EQ is ready. Changes apply only when you tap Apply.'
           : 'Native EQ did not return a curve. Close and reopen to retry.';
@@ -137,12 +137,13 @@ class _WzCustomEqualizerPageState extends State<WzCustomEqualizerPage> {
       );
       if (!mounted) return;
       final native = AudioEffectApplyResult.fromJson(result ?? const {});
-      final confirmed = result?['profileId'] == AudioEffectProfile.custom.id ||
-          native.status == NativeAudioEffectStatus.applied ||
-          native.status == NativeAudioEffectStatus.pending;
+      final sameProfile = result?['profileId'] == null ||
+          result?['profileId'] == AudioEffectProfile.custom.id;
+      final accepted = sameProfile && (native.status == NativeAudioEffectStatus.applied ||
+          native.status == NativeAudioEffectStatus.pending);
       // The native call already selects and saves the custom curve.
       // Forward its actual result instead of reapplying it a second time.
-      if (confirmed) {
+      if (accepted) {
         if (widget.onNativeResult != null) {
           await widget.onNativeResult!(native);
         } else if (native.status == NativeAudioEffectStatus.applied ||
@@ -152,8 +153,10 @@ class _WzCustomEqualizerPageState extends State<WzCustomEqualizerPage> {
       }
       if (!mounted) return;
       setState(() {
-        _dirty = !confirmed;
-        _status = '${native.status.label.toUpperCase()} / ${native.message}';
+        _dirty = !accepted;
+        _status = sameProfile
+            ? '${native.status.label.toUpperCase()} / ${native.message}'
+            : 'Unexpected profile. Check the current output before retrying.';
       });
     } on MissingPluginException {
       if (mounted)
@@ -194,11 +197,11 @@ class _WzCustomEqualizerPageState extends State<WzCustomEqualizerPage> {
         canPop: !_applying,
         child: Scaffold(
           appBar: AppBar(
-            title: const Text('Custom EQ'),
+            title: Text(wzCopy(context, 'Custom EQ')),
             actions: [
               TextButton(
                 onPressed: _loading || _applying || !_available ? null : _reset,
-                child: const Text('Reset'),
+                child: Text(wzCopy(context, 'Reset')),
               ),
             ],
           ),
@@ -212,7 +215,7 @@ class _WzCustomEqualizerPageState extends State<WzCustomEqualizerPage> {
                       title: 'Tone shaping',
                       subtitle:
                           'Ten requested control points. Android maps them to available native bands.',
-                      datum: _dirty ? 'DRAFT / NOT APPLIED' : 'CURVE / LOCAL',
+                      datum: wzCopy(context, _dirty ? 'DRAFT / NOT APPLIED' : 'CURVE / LOCAL'),
                       icon: Icons.tune_rounded),
                   const SizedBox(height: 12),
                   if (!_loading && _available)
@@ -220,7 +223,7 @@ class _WzCustomEqualizerPageState extends State<WzCustomEqualizerPage> {
                   const SizedBox(height: 18),
                 ],
                 Text(
-                  'Shape WaveZero’s native Android EQ',
+                  wzCopy(context, 'Shape WaveZero’s native Android EQ'),
                   style: Theme.of(context)
                       .textTheme
                       .headlineSmall
@@ -228,7 +231,7 @@ class _WzCustomEqualizerPageState extends State<WzCustomEqualizerPage> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Ten control points are mapped onto the EQ bands exposed by this device. WaveZero automatically adds ${_preampGainDb.toStringAsFixed(1)} dB of headroom for the strongest boost.',
+                  '${wzCopy(context, 'Preamp compensation for the strongest boost')}  ${_preampGainDb.toStringAsFixed(1)} dB',
                   style: Theme.of(context).textTheme.bodyMedium,
                 ),
                 const SizedBox(height: 18),
@@ -243,6 +246,7 @@ class _WzCustomEqualizerPageState extends State<WzCustomEqualizerPage> {
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 8),
                       child: Row(
+                        textDirection: TextDirection.ltr,
                         children: [
                           SizedBox(
                             width: 48,
@@ -253,7 +257,12 @@ class _WzCustomEqualizerPageState extends State<WzCustomEqualizerPage> {
                             ),
                           ),
                           Expanded(
-                            child: Slider(
+                            child: Semantics(
+                              label: '${band.frequencyHz} Hz',
+                              child: Directionality(
+                                textDirection: TextDirection.ltr,
+                                child: Slider(
+                              semanticFormatterCallback: (value) => '${value.toStringAsFixed(1)} dB',
                               min: -6,
                               max: 6,
                               divisions: 24,
@@ -274,13 +283,14 @@ class _WzCustomEqualizerPageState extends State<WzCustomEqualizerPage> {
                                             'Draft curve changed. Tap Apply to send it to the native engine.';
                                       });
                                     },
-                            ),
+                            ))),
                           ),
                           SizedBox(
                             width: 58,
                             child: Text(
                               '${band.gainDb >= 0 ? '+' : ''}${band.gainDb.toStringAsFixed(1)}',
                               textAlign: TextAlign.end,
+                              textDirection: TextDirection.ltr,
                               style: const TextStyle(
                                   fontFeatures: [FontFeature.tabularFigures()]),
                             ),
@@ -299,20 +309,20 @@ class _WzCustomEqualizerPageState extends State<WzCustomEqualizerPage> {
                           height: 18,
                           child: CircularProgressIndicator(strokeWidth: 2))
                       : const Icon(Icons.graphic_eq),
-                  label: Text(_applying ? 'Applying…' : 'Apply custom EQ'),
+                  label: Text(wzCopy(context, _applying ? 'Applying…' : 'Apply custom EQ')),
                 ),
                 const SizedBox(height: 12),
                 if (analog)
                   Container(
                       decoration: Wz198x.screen(),
                       padding: const EdgeInsets.all(12),
-                      child: Text(_status,
-                          style: Wz198x.display.copyWith(letterSpacing: .3)))
+                      child: Semantics(liveRegion: true, child: Text(wzCopy(context, _status),
+                          style: Wz198x.display.copyWith(letterSpacing: .3))))
                 else
                   Text(_status, style: Theme.of(context).textTheme.bodySmall),
                 const SizedBox(height: 12),
                 Text(
-                  'Flat (all 0 dB) keeps the EQ curve neutral. Off / Original in Playback settings still disables the native equalizer completely.',
+                  wzCopy(context, 'Flat sets all points to 0 dB. Off disables the equalizer.'),
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ],
@@ -334,7 +344,7 @@ class Wz198xCurveDisplay extends StatelessWidget {
         decoration: Wz198x.screen(),
         child:
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Text('REQUESTED GAIN / dB', style: Wz198x.display),
+          Text(wzCopy(context, 'REQUESTED GAIN / dB'), style: Wz198x.display),
           const SizedBox(height: 10),
           SizedBox(
               height: 110,
@@ -344,11 +354,11 @@ class Wz198xCurveDisplay extends StatelessWidget {
               )),
           const SizedBox(height: 6),
           const Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              textDirection: TextDirection.ltr,
               children: [
-                Text('31 Hz', style: Wz198x.display),
-                Text('1 kHz', style: Wz198x.display),
-                Text('16 kHz', style: Wz198x.display),
+                Expanded(child: Text('31 Hz', textDirection: TextDirection.ltr, style: Wz198x.display)),
+                Expanded(child: Text('1 kHz', textAlign: TextAlign.center, textDirection: TextDirection.ltr, style: Wz198x.display)),
+                Expanded(child: Text('16 kHz', textAlign: TextAlign.end, textDirection: TextDirection.ltr, style: Wz198x.display)),
               ]),
           const SizedBox(height: 12),
           Text('PREAMP  ${preampDb.toStringAsFixed(1)} dB',
