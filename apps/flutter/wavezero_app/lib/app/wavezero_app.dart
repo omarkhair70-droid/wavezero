@@ -3738,7 +3738,7 @@ class _PlayerScreenState extends State<_PlayerScreen> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      useSafeArea: false,
+      useSafeArea: true,
       enableDrag: true,
       backgroundColor: Colors.transparent,
       barrierColor: const Color(0x33788792),

@@ -254,7 +254,7 @@ class WzConsumerPlayerSurface extends StatelessWidget {
             source: metrics.currentTrackSource,
             durationMs: durationMs,
             artwork: WzArtwork(artworkUrl: manifest?.artworkUrl, size: 260,
-              trackId: manifest?.trackId, title: manifest?.title, artist: manifest?.artistName),
+              trackId: manifest?.trackId, title: title, artist: manifest?.artistName),
           ))
         else LayoutBuilder(
           builder: (context, constraints) {
@@ -270,7 +270,7 @@ class WzConsumerPlayerSurface extends StatelessWidget {
             );
           },
         ),
-        const SizedBox(height: 24),
+        SizedBox(height: Wz198x.active(context) ? 14 : 24),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -282,14 +282,18 @@ class WzConsumerPlayerSurface extends StatelessWidget {
                     title,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: WzText.pageTitle.copyWith(fontSize: 29, height: 1.1),
+                    style: WzText.pageTitle.copyWith(
+                      fontSize: Wz198x.active(context) ? 25 : 29,
+                      color: Wz198x.active(context) ? Wz198x.ink : WzColors.textPrimary,
+                      height: 1.12),
                   ),
                   const SizedBox(height: 7),
                   Text(
                     artist,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: WzText.body.copyWith(fontSize: 15),
+                    style: WzText.body.copyWith(fontSize: 15,
+                      color: Wz198x.active(context) ? Wz198x.muted : WzColors.textMuted),
                   ),
                 ],
               ),
@@ -309,7 +313,7 @@ class WzConsumerPlayerSurface extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 24),
+        SizedBox(height: Wz198x.active(context) ? 14 : 24),
         if (Wz198x.active(context)) ...[
           if (metrics.playbackError?.isNotEmpty ?? false)
             Semantics(liveRegion: true, child: Text(wzCopy(context, 'PLAYBACK ERROR'),
@@ -393,14 +397,14 @@ class WzConsumerPlayerSurface extends StatelessWidget {
             icon: const Wz198xGlyph(icon: Icons.album_outlined, color: Wz198x.ink),
             label: Text(wzCopy(context, 'Keep this moment / 198X'))),
         ],
-        const SizedBox(height: 24),
+        SizedBox(height: Wz198x.active(context) ? 14 : 24),
         WzLocalLyricsPanel(
           trackId: manifest?.trackId ?? metrics.currentTrackId,
           trackTitle: title,
           positionMs: displayedPositionMs,
           hasTrack: hasTrack,
         ),
-        const SizedBox(height: 24),
+        SizedBox(height: Wz198x.active(context) ? 14 : 24),
         _UpNextHandle(
           nextTrack: nextTrack,
           onTap: onOpenQueue,

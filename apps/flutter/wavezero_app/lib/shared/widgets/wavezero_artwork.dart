@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../design/wavezero_design_system.dart';
+import '../../design/analog198x.dart';
 
 class WzWaveZeroCoverArt extends StatelessWidget {
   const WzWaveZeroCoverArt({
@@ -24,8 +25,16 @@ class WzWaveZeroCoverArt extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final seedText = [trackId, title, artist, mood].whereType<String>().join('|');
+    final seedText = [
+      trackId,
+      title,
+      artist,
+      mood,
+    ].whereType<String>().join('|');
     final seed = _stableArtworkSeed(seedText.isEmpty ? 'wavezero' : seedText);
+    if (Wz198x.active(context)) {
+      return _ApertureSleeve(seed: seed, title: title);
+    }
     final palette = _coverColors(seed, mood ?? title ?? 'wavezero');
     final ink = palette.last;
 
@@ -55,9 +64,7 @@ class WzWaveZeroCoverArt extends StatelessWidget {
               decoration: BoxDecoration(
                 color: Colors.white.withValues(alpha: 0.56),
                 borderRadius: BorderRadius.circular(size * 0.07),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.72),
-                ),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.72)),
               ),
               child: Icon(
                 Icons.graphic_eq_rounded,
@@ -100,9 +107,13 @@ class WzArtwork extends StatelessWidget {
       height: size,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(size > 60 ? 28 : 14),
-        color: WzColors.surfaceElevated,
-        border: Border.all(color: WzColors.borderSoft),
+        borderRadius: BorderRadius.circular(
+          Wz198x.active(context) ? 2 : (size > 60 ? 28 : 14),
+        ),
+        color: Wz198x.active(context) ? Wz198x.metal : WzColors.surfaceElevated,
+        border: Border.all(
+          color: Wz198x.active(context) ? Wz198x.rule : WzColors.borderSoft,
+        ),
       ),
       child: url == null || url.trim().isEmpty
           ? WzWaveZeroCoverArt(
@@ -129,6 +140,109 @@ class WzArtwork extends StatelessWidget {
   }
 }
 
+/// An authored index sleeve, never represented as the artist's original cover.
+/// The visual seed comes from actual metadata, not a fabricated catalogue ID.
+class _ApertureSleeve extends StatelessWidget {
+  const _ApertureSleeve({required this.seed, this.title});
+  final int seed;
+  final String? title;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: wzCopy(context, 'WaveZero generated artwork'),
+    image: true,
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        final expanded =
+            constraints.maxWidth >= 160 && constraints.maxHeight >= 160;
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            RepaintBoundary(
+              child: CustomPaint(painter: _ApertureSleevePainter(seed)),
+            ),
+            if (expanded)
+              Align(
+                alignment: AlignmentDirectional.bottomStart,
+                child: Padding(
+                  padding: const EdgeInsets.all(10),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'WAVEZERO / INDEX',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: Wz198x.ink,
+                          fontSize: 9,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1,
+                        ),
+                      ),
+                      if (title?.trim().isNotEmpty ?? false)
+                        Text(
+                          title!,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Wz198x.ink,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                            height: 1.1,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    ),
+  );
+}
+
+class _ApertureSleevePainter extends CustomPainter {
+  const _ApertureSleevePainter(this.seed);
+  final int seed;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.scale(size.width / 100, size.height / 100);
+    final p = Paint()..color = Wz198x.face;
+    canvas.drawRect(const Rect.fromLTWH(0, 0, 100, 100), p);
+    const accents = [Wz198x.oxide, Wz198x.glass, Color(0xFF6B765C)];
+    p.color = accents[seed % accents.length];
+    canvas.drawRect(const Rect.fromLTWH(0, 0, 100, 61), p);
+    p.color = Wz198x.amber;
+    final band = Path()
+      ..moveTo(0, 0)
+      ..lineTo(37, 0)
+      ..lineTo(68, 61)
+      ..lineTo(31, 61)
+      ..close();
+    canvas.drawPath(band, p);
+    final ring = Paint()
+      ..color = Wz198x.face
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.1;
+    final center = Offset(72 + (seed % 4) * 2.0, 43);
+    for (var i = 0; i < 5; i++) {
+      canvas.drawCircle(center, 5.0 + i * 5.0, ring);
+    }
+    p.color = Wz198x.ink;
+    canvas.drawRect(const Rect.fromLTWH(0, 61, 100, 1), p);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _ApertureSleevePainter oldDelegate) =>
+      oldDelegate.seed != seed;
+}
+
 class _WaveZeroCoverPainter extends CustomPainter {
   const _WaveZeroCoverPainter({required this.seed, required this.color});
 
@@ -145,10 +259,7 @@ class _WaveZeroCoverPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round;
 
     canvas.drawCircle(
-      Offset(
-        size.width * (0.75 + (seed % 5) * 0.012),
-        size.height * 0.24,
-      ),
+      Offset(size.width * (0.75 + (seed % 5) * 0.012), size.height * 0.24),
       size.width * 0.30,
       wash,
     );

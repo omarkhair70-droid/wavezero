@@ -284,10 +284,10 @@ class WzPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AnimatedContainer(
-        duration: WzMotion.normal,
+        duration: Wz198x.active(context) ? Duration.zero : WzMotion.normal,
         curve: WzMotion.curve,
         decoration: Wz198x.active(context)
-            ? Wz198x.chassis().copyWith(gradient: gradient)
+            ? Wz198x.chassis()
             : WzSurface.panel().copyWith(gradient: gradient),
         child: Material(
           color: Colors.transparent,

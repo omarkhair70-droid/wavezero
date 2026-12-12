@@ -80,7 +80,7 @@ class Wz198x extends ThemeExtension<Wz198x> {
                 BoxShadow(
                     color: Color(0x16000000),
                     offset: Offset(0, 8),
-                    blurRadius: 15),
+                    blurRadius: 8),
               ]
             : const [],
       );
@@ -437,8 +437,8 @@ class Wz198xTapeFrame extends StatelessWidget {
   final int? durationMs;
   @override
   Widget build(BuildContext context) => Container(
-        constraints: const BoxConstraints(maxWidth: 420),
-        padding: const EdgeInsets.all(12),
+        constraints: const BoxConstraints(maxWidth: 340),
+        padding: const EdgeInsets.all(10),
         decoration: Wz198x.console(context),
         child: Column(
           mainAxisSize: MainAxisSize.min,
