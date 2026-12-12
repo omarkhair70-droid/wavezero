@@ -505,7 +505,7 @@ class _DownloadRow extends StatelessWidget {
           children: [
             Container(
               padding: const EdgeInsets.all(3),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(WzRadius.md), boxShadow: WzSurface.softShadows),
+              decoration: Wz198x.active(context) ? Wz198x.plate() : BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(WzRadius.md), boxShadow: WzSurface.softShadows),
               child: WzArtwork(
                 artworkUrl: track.artworkUrl,
                 size: 52,

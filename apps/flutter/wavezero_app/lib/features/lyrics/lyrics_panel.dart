@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../design/analog198x.dart';
 import '../../design/wavezero_design_system.dart';
 import 'lyrics_models.dart';
 
@@ -179,7 +180,7 @@ class _LyricsEmpty extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
+        decoration: Wz198x.active(context) ? Wz198x.plate() : BoxDecoration(
           color: WzColors.surfaceMuted.withValues(alpha: 0.62),
           borderRadius: BorderRadius.circular(WzRadius.lg),
           border: Border.all(color: WzColors.borderSoft),

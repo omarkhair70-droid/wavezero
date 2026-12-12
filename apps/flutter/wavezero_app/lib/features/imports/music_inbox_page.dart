@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../catalog/catalog_track_manifest.dart';
+import '../../design/analog198x.dart';
 import '../../design/wavezero_design_system.dart';
 import '../device_music/device_music_metadata_overrides.dart';
 import '../web/web_browser_page.dart';
@@ -554,7 +555,7 @@ class _InboxEntryCard extends StatelessWidget {
     return WzPressableSurface(
       onTap: busy || downloadActive ? null : onPrimary,
       radius: 30,
-      decoration: WzSurface.sculpted(selected: audio || downloadReady),
+      decoration: Wz198x.active(context) ? Wz198x.plate(selected: audio || downloadReady) : WzSurface.sculpted(selected: audio || downloadReady),
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

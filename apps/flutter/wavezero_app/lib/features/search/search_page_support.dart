@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/curated_demo_picks.dart';
+import '../../design/analog198x.dart';
 import '../../design/wavezero_design_system.dart';
 import 'search_results.dart';
 
@@ -40,7 +41,7 @@ class WzCuratedTryPicksPanel extends StatelessWidget {
                   child: WzPressableSurface(
                     onTap: () => onPlay(resolved),
                     radius: WzRadius.md,
-                    decoration: WzSurface.sculpted(),
+                    decoration: Wz198x.active(context) ? Wz198x.plate() : WzSurface.sculpted(),
                     padding: const EdgeInsets.symmetric(horizontal: WzSpacing.sm, vertical: 10),
                     child: Row(
                       children: [
@@ -121,7 +122,7 @@ class WzSearchDiscoveryButton extends StatelessWidget {
         child: WzPressableSurface(
           onTap: onTap,
           radius: WzRadius.md,
-          decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.46), borderRadius: BorderRadius.circular(WzRadius.md)),
+          decoration: Wz198x.active(context) ? Wz198x.indexRow() : BoxDecoration(color: Colors.white.withValues(alpha: 0.46), borderRadius: BorderRadius.circular(WzRadius.md)),
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
           child: Row(
             children: [
