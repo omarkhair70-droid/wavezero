@@ -20,5 +20,9 @@ class WzThemePreferences {
       WzThemeConfig.accentPreferenceKey,
       config.accentPreset.name,
     );
+    await prefs.setBool(
+      WzThemeConfig.finishPreferenceKey,
+      config.graphiteControls,
+    );
   }
 }

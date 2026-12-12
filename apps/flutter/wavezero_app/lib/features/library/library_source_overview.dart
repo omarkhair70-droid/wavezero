@@ -364,7 +364,16 @@ class _LibrarySourcePair extends StatelessWidget {
   final bool analog;
   final List<Widget> children;
   @override
-  Widget build(BuildContext context) => analog
-      ? IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: children))
-      : Row(children: children);
+  Widget build(BuildContext context) {
+    if (!analog) return Row(children: children);
+    return LayoutBuilder(builder: (context, constraints) {
+      if (constraints.maxWidth < 390 || MediaQuery.textScalerOf(context).scale(16) > 20) {
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          for (final item in children)
+            if (item is Expanded) item.child else const SizedBox(height: 8),
+        ]);
+      }
+      return IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: children));
+    });
+  }
 }

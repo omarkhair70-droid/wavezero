@@ -55,7 +55,7 @@ class _WzConsumerNowPlayingPageState extends State<WzConsumerNowPlayingPage> {
   void _closePlayer() {
     if (_closing) return;
     _closing = true;
-    HapticFeedback.selectionClick();
+    if (!Wz198x.active(context)) HapticFeedback.selectionClick();
     final close = widget.onClose;
     if (close != null) {
       close();
@@ -139,15 +139,16 @@ class _WzConsumerNowPlayingPageState extends State<WzConsumerNowPlayingPage> {
                           onPressed: _closePlayer,
                         ),
                         const Spacer(),
-                        const Text(
-                          'Now Playing',
-                          style: TextStyle(
+                        Flexible(child: Text(
+                          wzCopy(context, 'Now playing'),
+                          maxLines: 2, overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
                             color: WzColors.textPrimary,
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
                             letterSpacing: -0.1,
                           ),
-                        ),
+                        )),
                         const Spacer(),
                         const SizedBox(width: 42),
                       ],
@@ -250,6 +251,7 @@ class WzConsumerPlayerSurface extends StatelessWidget {
           Center(child: Wz198xTapeFrame(
             playing: metrics.isPlaying,
             positionMs: metrics.currentPositionMs,
+            source: metrics.currentTrackSource,
             durationMs: durationMs,
             artwork: WzArtwork(artworkUrl: manifest?.artworkUrl, size: 260,
               trackId: manifest?.trackId, title: manifest?.title, artist: manifest?.artistName),
@@ -293,7 +295,14 @@ class WzConsumerPlayerSurface extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 12),
-            _AnimatedLikeButton(
+            if (Wz198x.active(context))
+              Wz198xKey(
+                icon: Icons.favorite_border_rounded,
+                selected: liked,
+                label: liked ? 'Unlike' : 'Like',
+                onPressed: canSaveTrack ? onToggleLike : null,
+              )
+            else _AnimatedLikeButton(
               enabled: canSaveTrack && onToggleLike != null,
               liked: liked,
               onTap: onToggleLike,
@@ -301,7 +310,18 @@ class WzConsumerPlayerSurface extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 24),
-        _SculptedProgress(
+        if (Wz198x.active(context)) ...[
+          if (metrics.playbackError?.isNotEmpty ?? false)
+            Semantics(liveRegion: true, child: Text(wzCopy(context, 'PLAYBACK ERROR'),
+              style: Wz198x.label.copyWith(color: Wz198x.oxide))),
+          ApertureSeek(
+            key: ValueKey(metrics.currentTrackId ?? manifest?.trackId ?? title),
+            positionMs: metrics.currentPositionMs,
+            durationMs: durationMs,
+            onChanged: controlsDisabled ? null : onSeekChanged,
+            onEnd: controlsDisabled ? null : onSeekEnd,
+          ),
+        ] else _SculptedProgress(
           value: progressValue,
           positionMs: displayedPositionMs,
           durationMs: durationMs,
@@ -357,7 +377,7 @@ class WzConsumerPlayerSurface extends StatelessWidget {
           const SizedBox(height: 20),
           WzGlassCard(child: Row(children: [
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,children: [
-              const Text('OUTPUT / SOUND CONSOLE', style: Wz198x.label),
+              Text(wzCopy(context, 'OUTPUT / SOUND CONSOLE'), style: Wz198x.label),
               const SizedBox(height: 6),
               Text(soundProfileLabel ?? 'Audio profile', style: WzText.sectionTitle),
               Text('ENGINE / ${(soundStatusLabel ?? 'unknown').toUpperCase()}',
@@ -370,8 +390,8 @@ class WzConsumerPlayerSurface extends StatelessWidget {
         if (Wz198x.active(context) && onOpen198xExperience != null) ...[
           const SizedBox(height: 14),
           OutlinedButton.icon(onPressed: onOpen198xExperience,
-            icon: const Icon(Icons.album_outlined),
-            label: const Text('Keep this moment / 198X')),
+            icon: const Wz198xGlyph(icon: Icons.album_outlined, color: Wz198x.ink),
+            label: Text(wzCopy(context, 'Keep this moment / 198X'))),
         ],
         const SizedBox(height: 24),
         WzLocalLyricsPanel(
@@ -419,6 +439,8 @@ class WzConsumerMiniPlayer extends StatelessWidget {
         isPlaying: metrics.isPlaying, progress: progressValue,
         onOpen: onTap, onPlayPause: controlsDisabled ? null : onPlayPause,
         compact: true,
+        knownDuration: (metrics.durationMs ?? manifest?.durationMs ?? 0) > 0,
+        hasError: metrics.playbackError?.isNotEmpty ?? false,
         artwork: WzArtwork(artworkUrl: manifest?.artworkUrl, size: 42,
           trackId: manifest?.trackId, title: manifest?.title, artist: manifest?.artistName),
       );
@@ -554,6 +576,70 @@ class _SculptedArtwork extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// FIELD reads confirmed native samples. Dragging previews only a request.
+/// Releasing the thumb forwards the request and returns to the confirmed clock.
+class ApertureSeek extends StatefulWidget {
+  const ApertureSeek({
+    super.key, required this.positionMs, required this.durationMs,
+    required this.onChanged, required this.onEnd,
+  });
+  final int positionMs;
+  final int? durationMs;
+  final ValueChanged<double>? onChanged;
+  final ValueChanged<double>? onEnd;
+
+  @override
+  State<ApertureSeek> createState() => _ApertureSeekState();
+}
+
+class _ApertureSeekState extends State<ApertureSeek> {
+  double? _drag;
+
+  @override
+  void didUpdateWidget(covariant ApertureSeek oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.durationMs != oldWidget.durationMs ||
+        widget.onChanged == null || widget.onEnd == null) {
+      _drag = null;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final duration = widget.durationMs ?? 0;
+    final enabled = duration > 0 && widget.onEnd != null && widget.onChanged != null;
+    final actual = duration > 0
+        ? (widget.positionMs / duration).clamp(0.0, 1.0).toDouble()
+        : 0.0;
+    String clock(double v) => Wz198xTransportClock.format((v * duration).round());
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Wz198xTransportClock(positionMs: widget.positionMs, durationMs: widget.durationMs),
+      Semantics(
+        label: wzCopy(context, duration > 0 ? 'Seek' : 'Duration unavailable'),
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: SizedBox(height: 48, child: Slider(
+            value: _drag ?? actual,
+            label: _drag == null ? null : clock(_drag!),
+            semanticFormatterCallback: duration > 0 ? clock : (_) => '--:--',
+            onChanged: !enabled ? null : (value) {
+              setState(() => _drag = value);
+              widget.onChanged!(value);
+            },
+            onChangeEnd: !enabled ? null : (value) {
+              setState(() => _drag = null);
+              widget.onEnd!(value);
+            },
+          )),
+        ),
+      ),
+      if (_drag != null)
+        Text('${wzCopy(context, 'Seek to')}  ${clock(_drag!)}',
+          style: Wz198x.display.copyWith(color: Wz198x.oxide)),
+    ]);
+  }
 }
 
 class _SculptedProgress extends StatefulWidget {
@@ -720,8 +806,8 @@ class _PrimaryControls extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Wz198x.active(context)
     ? Container(
-        padding: const EdgeInsets.all(8), decoration: Wz198x.chassis(),
-        child: Row(children: [
+        padding: const EdgeInsets.all(8), decoration: Wz198x.console(context),
+        child: Row(textDirection: TextDirection.ltr, children: [
           Expanded(child: Wz198xKey(icon: Icons.skip_previous_rounded,
             label: 'Previous', showLabel: true,
             onPressed: enabled && canPrevious ? onPrevious : null)),

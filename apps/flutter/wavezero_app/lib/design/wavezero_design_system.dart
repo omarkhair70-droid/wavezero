@@ -436,11 +436,12 @@ class WzSculptedIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (Wz198x.active(context)) {
-      return SizedBox(width: size, height: size,
-        child: Wz198xMechanicalKey(label: tooltip, onPressed: onPressed,
+      final target = size < 48 ? 48.0 : size;
+      return SizedBox(width: target, height: target,
+        child: Wz198xMechanicalKey(label: tooltip == null ? null : wzCopy(context, tooltip!), onPressed: onPressed,
           selected: selected,
           child: Center(child: Wz198xGlyph(icon: icon, size: iconSize,
-            color: onPressed == null ? Wz198x.rule : selected ? Wz198x.amber : Wz198x.ink)),
+            color: onPressed == null ? Wz198x.rule : selected ? Wz198x.amber : Wz198x.controlInk(context))),
         ),
       );
     }

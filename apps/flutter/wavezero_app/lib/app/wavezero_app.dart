@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../audio/audio_effects.dart';
+import '../studio/studio_desk.dart';
 import 'app_config.dart';
 import 'app_shell/wavezero_product_header.dart';
 import 'app_shell/wavezero_bottom_navigation.dart';
@@ -84,6 +85,8 @@ import 'navigation/wavezero_navigation.dart';
 import 'theme/wavezero_theme.dart';
 import 'theme/wavezero_theme_preferences.dart';
 
+const _preview = bool.fromEnvironment('WAVEZERO_198X_PREVIEW') && !kReleaseMode;
+
 class WaveZeroApp extends StatefulWidget {
   const WaveZeroApp({
     super.key,
@@ -101,7 +104,12 @@ class WaveZeroApp extends StatefulWidget {
 
 class _WaveZeroAppState extends State<WaveZeroApp> {
   final WzThemePreferences _themePreferences = const WzThemePreferences();
-  WzThemeConfig _themeConfig = const WzThemeConfig();
+  WzThemeConfig _themeConfig = const WzThemeConfig(
+    themePreset: _preview ? WzThemePreset.analog198x : WzThemePreset.porcelain,
+  );
+  late final PlaybackBridge _sessionBridge = _defaultBridge();
+  late final QueueSessionStore _queueStore = QueueSessionStore();
+  bool _themeChanged = false;
 
   @override
   void initState() {
@@ -111,11 +119,12 @@ class _WaveZeroAppState extends State<WaveZeroApp> {
 
   Future<void> _loadThemeConfig() async {
     final config = await _themePreferences.load();
-    if (!mounted) return;
+    if (!mounted || _themeChanged) return;
     setState(() => _themeConfig = config);
   }
 
   Future<void> _setThemeConfig(WzThemeConfig config) async {
+    _themeChanged = true;
     setState(() => _themeConfig = config);
     await _themePreferences.save(config);
   }
@@ -126,9 +135,17 @@ class _WaveZeroAppState extends State<WaveZeroApp> {
       title: 'WaveZero',
       debugShowCheckedModeBanner: false,
       theme: _themeConfig.toThemeData(),
+      themeAnimationDuration: _themeConfig.isAnalog || (MediaQuery.maybeOf(context)?.disableAnimations ?? false)
+          ? Duration.zero : kThemeAnimationDuration,
+      builder: (context, child) {
+        if (!_themeConfig.isAnalog || View.of(context).platformDispatcher.locale.languageCode != 'ar') {
+          return child!;
+        }
+        return Directionality(textDirection: TextDirection.rtl, child: child!);
+      },
       home: _PlayerScreen(
-        playbackBridge: widget._playbackBridge ?? _defaultBridge(),
-        sessionStore: widget._sessionStore ?? QueueSessionStore(),
+        playbackBridge: widget._playbackBridge ?? _sessionBridge,
+        sessionStore: widget._sessionStore ?? _queueStore,
         appConfig: WaveZeroAppConfig.current,
         themeConfig: _themeConfig,
         onThemeConfigChanged: _setThemeConfig,
@@ -666,6 +683,7 @@ class _PlayerScreenState extends State<_PlayerScreen> {
     unawaited(_initAudioEffects());
     unawaited(_refreshDeviceMusicPermissionStatus());
     unawaited(_loadAppMode());
+    if (_studioAvailable) unawaited(_syncStudio());
     unawaited(_loadCollections());
     unawaited(_loadListeningHistory());
     unawaited(_loadRecentSearches());
@@ -1782,7 +1800,10 @@ class _PlayerScreenState extends State<_PlayerScreen> {
       if (!mounted) return;
       setState(() {
         _deviceMusicScanStatus = scan.status;
-        _deviceMusicTracks = scan.tracks;
+        _deviceMusicTracks = [
+          ...scan.tracks,
+          ..._deviceMusicTracks.where(_isStudio),
+        ];
         _deviceMusicLastScanCount = scan.count;
         _deviceMusicLastError = scan.error;
         _deviceMusicImportedAtMs =
@@ -3595,6 +3616,72 @@ class _PlayerScreenState extends State<_PlayerScreen> {
     );
   }
 
+  static const _studio = MethodChannel('wavezero/studio');
+  bool get _studioAvailable =>
+      _preview && !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+  bool _isStudio(DeviceMusicTrack t) => t.trackId.startsWith('device-audio-studio-');
+
+  Future<DeviceMusicTrack?> _syncStudio({String? audition}) async {
+    try {
+      final rows = await _studio.invokeListMethod<dynamic>('library', {
+        'audition': audition,
+      });
+      if (!mounted) return null;
+      final tracks = <DeviceMusicTrack>[];
+      DeviceMusicTrack? selected;
+      for (final row in rows ?? const []) {
+        final data = Map<Object?, Object?>.from(row as Map);
+        final track = DeviceMusicTrack.fromJson(data);
+        if (data['path'] == audition) selected = track;
+        if (!_isStudio(track)) continue;
+        if ((data['path'] as String).endsWith('/source.wav') ||
+            (data['path'] as String).contains('/output/')) {
+          tracks.add(track);
+        }
+      }
+      setState(() {
+        _deviceMusicTracks = [
+          ..._deviceMusicTracks.where((track) => !_isStudio(track)),
+          ...tracks,
+        ];
+        _invalidateCatalogMemos();
+      });
+      return selected;
+    } on PlatformException catch (e) {
+      if (mounted) setState(() => _deviceMusicLastError = e.message);
+      if (audition != null) rethrow;
+    } on MissingPluginException {
+      if (audition != null) rethrow;
+    }
+    return null;
+  }
+
+  Future<void> _openStudio() async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (desk) => StudioDesk(
+        beforeRecord: () async {
+          if (_playerDisabled) throw StateError('Player busy');
+          await _saveCurrentHistoryPosition();
+          await widget.playbackBridge.pause();
+          final current = await widget.playbackBridge.metricsSnapshot();
+          if (current.isPlaying) throw StateError('Pause playback first');
+        },
+        onListen: (path, title) async {
+          final track = await _syncStudio(audition: path);
+          if (track == null || _playerDisabled) throw StateError('Track unavailable');
+          await _loadDeviceMusicTrack(track, autoPlay: true);
+          if (!mounted || !desk.mounted) return;
+          if (_lastError != null || _manifest?.trackId != track.trackId) {
+            throw StateError(_lastError ?? 'Unable to load this track');
+          }
+          Navigator.of(desk).pop();
+          unawaited(_showPremiumPlayerSheet());
+        },
+      ),
+    ));
+    if (mounted) await _syncStudio();
+  }
+
   Future<void> _open198xExperience(BuildContext routeContext) async {
     final track = _metrics.trackTitle ?? _manifest?.title;
     final artist = _manifest?.artistName;
@@ -3765,8 +3852,33 @@ class _PlayerScreenState extends State<_PlayerScreen> {
     final pages = <Widget>[
       WzPageScaffold(
         children: [
-          WzConsumerHomeHero(themeConfig: widget.themeConfig),
+          WzConsumerHomeHero(
+            themeConfig: widget.themeConfig,
+            hasTrack: hasPlayerTrack,
+            onLibrary: () => _navigateTo(WzAppTab.library),
+            onDevice: _importDeviceMusic,
+          ),
+          if (_studioAvailable) ...[
+            const SizedBox(height: WzSpacing.md),
+            Material(
+              color: widget.themeConfig.isAnalog ? const Color(0xff242e27) : null,
+              borderRadius: BorderRadius.circular(6),
+              child: ListTile(
+                minVerticalPadding: 12,
+                textColor: widget.themeConfig.isAnalog ? const Color(0xffdce8bc) : null,
+                iconColor: widget.themeConfig.isAnalog ? const Color(0xffedb66c) : null,
+                leading: const Icon(Icons.multitrack_audio_rounded),
+                title: const Text('WaveZero Studio'),
+                subtitle: Text(Directionality.of(context) == TextDirection.rtl
+                    ? 'استيراد جلسة أو ملف صوتي · مشروعاتك'
+                    : 'Import a session or WAV · Your projects'),
+                trailing: const Icon(Icons.arrow_forward),
+                onTap: _openStudio,
+              ),
+            ),
+          ],
           const SizedBox(height: WzSpacing.xl),
+          if (!widget.themeConfig.isAnalog || hasPlayerTrack)
           WzConsumerNowCard(
             metrics: _metrics,
             manifest: _manifest,
@@ -4437,7 +4549,7 @@ class _PlayerScreenState extends State<_PlayerScreen> {
                 currentIndex: currentIndex,
                 onDestinationSelected: (i) => _navigateTo(destinations[i].tab),
                 accent: widget.themeConfig.accent,
-                miniPlayer: hasPlayerTrack
+                miniPlayer: hasPlayerTrack && (!widget.themeConfig.isAnalog || currentTab != WzAppTab.now)
                     ? WzConsumerMiniPlayer(
                         metrics: _metrics,
                         manifest: _manifest,

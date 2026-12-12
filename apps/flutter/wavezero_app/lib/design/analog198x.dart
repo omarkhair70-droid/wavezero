@@ -4,28 +4,54 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'analog198x_glyphs.dart';
 export 'analog198x_glyphs.dart';
+import 'aperture_copy.dart';
+export 'aperture_copy.dart';
 
 /// The 198X edition is deliberately analog, not a neon/synthwave skin.
 /// All playback information comes from the caller's existing player state.
 class Wz198x extends ThemeExtension<Wz198x> {
-  const Wz198x();
+  const Wz198x({this.graphiteControls = false});
+  final bool graphiteControls;
 
-  static const paper = Color(0xFFE8E3D6);
-  static const metal = Color(0xFFD4D1C6);
-  static const face = Color(0xFFF3EFE4);
-  static const ink = Color(0xFF242622);
-  static const graphite = Color(0xFF262823);
-  static const glass = Color(0xFF151C17);
-  static const amber = Color(0xFFF5BD68);
-  static const oxide = Color(0xFF9D3F2B);
-  static const rule = Color(0xFF9F9C90);
-  static const muted = Color(0xFF5E6057);
+  static bool night(BuildContext context) =>
+      Theme.of(context).extension<Wz198x>()?.graphiteControls ?? false;
+
+  static const phosphor = Color(0xFFDCE8BC);
+  static const nightFace = Color(0xFF343A31);
+  static const nightControl = Color(0xFF41473C);
+  static const nightRule = Color(0xFF737C6E);
+  static const nightGlass = Color(0xFF171F1B);
+  static const nightInk = Color(0xFFF3EFDF);
+  static const nightMuted = Color(0xFFC2C5B6);
+
+  static Color controlInk(BuildContext context) => night(context) ? nightInk : ink;
+  static Color controlLabel(BuildContext context) => night(context) ? nightMuted : muted;
+  static BoxDecoration console(BuildContext context) => night(context)
+      ? BoxDecoration(
+          color: nightFace,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: nightRule),
+        )
+      : chassis();
+  static BoxDecoration readout(BuildContext context) =>
+      screen().copyWith(color: night(context) ? nightGlass : glass);
+
+  static const paper = Color(0xFFDDD8CB);
+  static const metal = Color(0xFFE7E1D3);
+  static const face = Color(0xFFF4EFE1);
+  static const ink = Color(0xFF252923);
+  static const graphite = Color(0xFF252B27);
+  static const glass = Color(0xFF242E27);
+  static const amber = Color(0xFFEDB66C);
+  static const oxide = Color(0xFF9B402C);
+  static const rule = Color(0xFFAAA89B);
+  static const muted = Color(0xFF585E54);
 
   static bool active(BuildContext context) =>
       Theme.of(context).extension<Wz198x>() != null;
 
   static const label = TextStyle(
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: FontWeight.w700,
     letterSpacing: 1.5,
     color: muted,
@@ -43,7 +69,7 @@ class Wz198x extends ThemeExtension<Wz198x> {
           end: Alignment.bottomRight,
           colors: [face, metal],
         ),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: rule),
         boxShadow: raised
             ? const [
@@ -87,30 +113,61 @@ class Wz198x extends ThemeExtension<Wz198x> {
       );
 
   @override
-  Wz198x copyWith() => this;
+  Wz198x copyWith({bool? graphiteControls}) =>
+      Wz198x(graphiteControls: graphiteControls ?? this.graphiteControls);
   @override
-  Wz198x lerp(covariant Wz198x? other, double t) => this;
+  Wz198x lerp(covariant Wz198x? other, double t) => t < .5 ? this : other ?? this;
 }
 
 class Wz198xMark extends StatelessWidget {
   const Wz198xMark({super.key});
+
   @override
-  Widget build(BuildContext context) => const Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('WAVEZERO',
-              style: TextStyle(
-                color: Wz198x.ink,
-                fontSize: 25,
-                fontWeight: FontWeight.w900,
-                letterSpacing: -1.4,
-                height: 1.0,
-              )),
-          SizedBox(height: 4),
-          Text('PERSONAL AUDIO  /  198X', style: Wz198x.label),
-        ],
-      );
+  Widget build(BuildContext context) => Semantics(
+    header: true,
+    label: 'WaveZero Aperture',
+    excludeSemantics: true,
+    child: Row(children: [
+      const CustomPaint(size: Size.square(36), painter: _ApertureMark()),
+      const SizedBox(width: 10),
+      Flexible(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('WaveZero', maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: Wz198x.ink, fontSize: 22,
+                fontWeight: FontWeight.w800, letterSpacing: -.8, height: 1.08)),
+            const SizedBox(height: 2),
+            Text('APERTURE', style: Wz198x.display.copyWith(
+              fontSize: 11, color: Wz198x.muted, letterSpacing: 2)),
+          ],
+        ),
+      ),
+    ]),
+  );
+}
+
+class _ApertureMark extends CustomPainter {
+  const _ApertureMark();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.scale(size.width / 108, size.height / 108);
+    canvas.drawRRect(RRect.fromRectAndRadius(
+      const Rect.fromLTWH(0, 0, 108, 108), const Radius.circular(23)),
+      Paint()..color = Wz198x.glass);
+    canvas.drawPath(Path()..moveTo(23, 32)..lineTo(36, 32)..lineTo(51, 61)
+      ..lineTo(43, 76)..close(), Paint()..color = Wz198x.amber);
+    canvas.drawPath(Path()..moveTo(43, 32)..lineTo(56, 32)..lineTo(61, 42)
+      ..lineTo(66, 32)..lineTo(85, 32)..lineTo(61, 76)..lineTo(53, 76)
+      ..lineTo(60, 62)..close(), Paint()..color = Wz198x.face);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _ApertureMark oldDelegate) => false;
 }
 
 /// Raised rectangular mechanical key. A selected key uses an amber indicator,
@@ -134,11 +191,11 @@ class Wz198xKey extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Wz198xMechanicalKey(
-        label: label,
+        label: wzCopy(context, label),
         onPressed: onPressed,
         selected: selected,
         primary: primary,
-        haptic: true,
+        haptic: false,
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
           child: Padding(
@@ -155,19 +212,19 @@ class Wz198xKey extends StatelessWidget {
                           ? Wz198x.rule
                           : selected || primary
                               ? Wz198x.amber
-                              : Wz198x.ink),
+                              : Wz198x.controlInk(context)),
                   if (showLabel) ...[
                     const SizedBox(height: 3),
-                    Text(label,
-                        maxLines: 1,
+                    Text(wzCopy(context, label),
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         textAlign: TextAlign.center,
                         style: Wz198x.label.copyWith(
                             letterSpacing: .1,
-                            fontSize: 9,
+                            fontSize: 11,
                             color: selected || primary
                                 ? Wz198x.amber
-                                : Wz198x.ink)),
+                                : Wz198x.controlInk(context))),
                   ],
                 ]),
           ),
@@ -175,59 +232,69 @@ class Wz198xKey extends StatelessWidget {
       );
 }
 
+/// Home stays usable with no session. Actions are supplied by the root so
+/// the same permission and navigation rules apply as in the main library.
 class Wz198xHomePanel extends StatelessWidget {
-  const Wz198xHomePanel({super.key});
+  const Wz198xHomePanel({
+    super.key,
+    this.hasTrack = false,
+    this.onDevice,
+    this.onLibrary,
+  });
+  final bool hasTrack;
+  final VoidCallback? onDevice;
+  final VoidCallback? onLibrary;
+
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(14),
-        decoration: Wz198x.chassis(),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Row(children: [
-              Expanded(
-                  child: Text('WZ-01 / HIGH FIDELITY', style: Wz198x.label)),
-              Icon(Icons.album_outlined, size: 16, color: Wz198x.oxide),
-            ]),
-            const SizedBox(height: 11),
-            Container(
-              padding: const EdgeInsets.fromLTRB(16, 18, 16, 15),
-              decoration: Wz198x.screen(),
-              child: const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('THE ART OF LISTENING', style: Wz198x.display),
-                  SizedBox(height: 12),
-                  Text('A different\nfrequency.',
-                      style: TextStyle(
-                        color: Color(0xFFF3E6CA),
-                        fontSize: 33,
-                        fontWeight: FontWeight.w700,
-                        height: 1.02,
-                        letterSpacing: -1.6,
-                      )),
-                  SizedBox(height: 13),
-                  Text('YOUR MUSIC. YOUR MACHINE.', style: Wz198x.display),
-                  SizedBox(height: 4),
-                  Text('LOCAL / OFFLINE AUDIO',
-                      style: TextStyle(
-                          color: Color(0xFFBEC4AE),
-                          fontSize: 10,
-                          letterSpacing: 1)),
-                ],
-              ),
-            ),
-            const SizedBox(height: 11),
-            const Row(children: [
-              Expanded(
-                  child: Text('198X  /  THE NIGHT WE NEVER LIVED',
-                      style: Wz198x.label)),
-              SizedBox(width: 8),
-              _Wz198xStripes(),
-            ]),
+    padding: const EdgeInsets.all(14),
+    decoration: Wz198x.console(context),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [
+        Expanded(child: Text('FIELD', style: Wz198x.display.copyWith(
+          color: Wz198x.controlLabel(context)))),
+        const _Wz198xStripes(),
+      ]),
+      const SizedBox(height: 12),
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+        decoration: Wz198x.readout(context),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(wzCopy(context, 'THE ART OF LISTENING'), style: Wz198x.display),
+          const SizedBox(height: 8),
+          Text(wzCopy(context, hasTrack ? 'Now playing' : 'Your music. Your space.'),
+            style: const TextStyle(color: Wz198x.phosphor, fontSize: 28,
+              fontWeight: FontWeight.w700, height: 1.2)),
+          if (!hasTrack) ...[
+            const SizedBox(height: 10),
+            Text(wzCopy(context, 'Open your library or browse music on this device.'),
+              style: const TextStyle(color: Wz198x.face, fontSize: 15, height: 1.35)),
           ],
+        ]),
+      ),
+      if (!hasTrack) ...[
+        if (onLibrary != null) _action(context, 'Open library', Icons.library_music, onLibrary!),
+        if (onDevice != null) _action(context, 'Browse device music', Icons.phone_android_rounded, onDevice!),
+      ],
+    ]),
+  );
+
+  Widget _action(BuildContext context, String label, IconData icon, VoidCallback tap) =>
+    Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Wz198xMechanicalKey(
+        label: wzCopy(context, label), onPressed: tap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+          child: Row(children: [
+            Wz198xGlyph(icon: icon, color: Wz198x.controlInk(context)),
+            const SizedBox(width: 12),
+            Expanded(child: Text(wzCopy(context, label), style: TextStyle(
+              color: Wz198x.controlInk(context), fontWeight: FontWeight.w600))),
+          ]),
         ),
-      );
+      ),
+    );
 }
 
 class _Wz198xStripes extends StatelessWidget {
@@ -260,6 +327,8 @@ class Wz198xPlaybackCard extends StatelessWidget {
     required this.onOpen,
     required this.onPlayPause,
     this.compact = false,
+    this.knownDuration = true,
+    this.hasError = false,
   });
   final String title;
   final String subtitle;
@@ -270,10 +339,12 @@ class Wz198xPlaybackCard extends StatelessWidget {
   final VoidCallback? onOpen;
   final VoidCallback? onPlayPause;
   final bool compact;
+  final bool knownDuration;
+  final bool hasError;
   @override
   Widget build(BuildContext context) => Container(
         padding: EdgeInsets.all(compact ? 8 : 12),
-        decoration: Wz198x.chassis(),
+        decoration: Wz198x.console(context),
         child: Row(
           children: [
             Expanded(
@@ -283,7 +354,7 @@ class Wz198xPlaybackCard extends StatelessWidget {
                   onTap: onOpen,
                   child: Container(
                     padding: const EdgeInsets.all(8),
-                    decoration: Wz198x.screen(),
+                    decoration: Wz198x.readout(context),
                     child: Row(children: [
                       ClipRRect(
                           borderRadius: BorderRadius.circular(2),
@@ -298,9 +369,9 @@ class Wz198xPlaybackCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                              hasTrack
+                              wzCopy(context, hasError ? 'PLAYBACK ERROR' : hasTrack
                                   ? (isPlaying ? 'PLAYING' : 'PAUSED')
-                                  : 'STANDBY',
+                                  : 'STANDBY'),
                               style: Wz198x.display.copyWith(fontSize: 9)),
                           const SizedBox(height: 3),
                           Text(title,
@@ -315,15 +386,17 @@ class Wz198xPlaybackCard extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                   color: Color(0xFFBEC4AE), fontSize: 11)),
-                          if (hasTrack) ...[
+                          if (hasTrack && knownDuration) ...[
                             const SizedBox(height: 6),
-                            LinearProgressIndicator(
+                            Directionality(
+                              textDirection: TextDirection.ltr,
+                              child: LinearProgressIndicator(
                               value: progress.clamp(0.0, 1.0).toDouble(),
                               minHeight: 3,
                               backgroundColor: const Color(0xFF424638),
                               valueColor:
                                   const AlwaysStoppedAnimation(Wz198x.amber),
-                            ),
+                            )),
                           ],
                         ],
                       )),
@@ -355,8 +428,10 @@ class Wz198xTapeFrame extends StatelessWidget {
     required this.playing,
     this.positionMs = 0,
     this.durationMs,
+    this.source,
   });
   final Widget artwork;
+  final String? source;
   final bool playing;
   final int positionMs;
   final int? durationMs;
@@ -364,54 +439,49 @@ class Wz198xTapeFrame extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         constraints: const BoxConstraints(maxWidth: 420),
         padding: const EdgeInsets.all(12),
-        decoration: Wz198x.chassis(),
+        decoration: Wz198x.console(context),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Row(children: [
-              const Expanded(
-                  child:
-                      Text('WZ-01  /  AUDIO TRANSPORT', style: Wz198x.label)),
-              Container(
-                  width: 8,
-                  height: 8,
-                  decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: playing ? Wz198x.oxide : Wz198x.rule)),
+              Expanded(child: Text('FIELD  /  ${wzCopy(context, 'TRANSPORT')}',
+                style: Wz198x.label.copyWith(color: Wz198x.controlLabel(context)))),
+              const _Wz198xStripes(),
             ]),
             const SizedBox(height: 12),
             Container(
-              padding: const EdgeInsets.all(12),
-              decoration: Wz198x.screen(),
+              padding: const EdgeInsets.all(8),
+              decoration: Wz198x.readout(context),
               child: Row(children: [
-                Wz198xReel(
-                    positionMs: positionMs,
-                    durationMs: durationMs,
-                    playing: playing,
-                    takeUp: false),
-                const SizedBox(width: 8),
                 Expanded(
-                    child: AspectRatio(
-                        aspectRatio: 1,
-                        child: ClipRRect(
-                            borderRadius: BorderRadius.circular(2),
-                            child: artwork))),
+                  child: AspectRatio(
+                    aspectRatio: 1,
+                    child: ClipRRect(borderRadius: BorderRadius.circular(2), child: artwork),
+                  ),
+                ),
                 const SizedBox(width: 8),
-                Wz198xReel(
-                    positionMs: positionMs,
-                    durationMs: durationMs,
-                    playing: playing,
-                    takeUp: true),
+                SizedBox(width: 64, child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  if (source != null && source!.trim().isNotEmpty)
+                    Text(source!, maxLines: 2, overflow: TextOverflow.ellipsis,
+                      style: Wz198x.display.copyWith(letterSpacing: 0)),
+                  const SizedBox(height: 10),
+                  for (final takeUp in [false, true]) ...[
+                    Wz198xReel(positionMs: positionMs, durationMs: durationMs,
+                      playing: playing, takeUp: takeUp),
+                    const SizedBox(height: 8),
+                  ],
+                ])),
               ]),
             ),
-            const SizedBox(height: 13),
+            const SizedBox(height: 12),
             Row(children: [
               Expanded(
                   child: Text(
-                      playing ? 'TRANSPORT / PLAY' : 'TRANSPORT / NOT PLAYING',
-                      style: Wz198x.label)),
+                      wzCopy(context, playing ? 'TRANSPORT / PLAY' : 'TRANSPORT / NOT PLAYING'),
+                      style: Wz198x.label.copyWith(color: Wz198x.controlLabel(context)))),
               const SizedBox(width: 8),
-              const _Wz198xStripes(),
+              Wz198xGlyph(icon: playing ? Icons.play_arrow_rounded : Icons.pause_rounded,
+                color: Wz198x.controlInk(context)),
             ]),
           ],
         ),
@@ -440,12 +510,12 @@ class Wz198xModule extends StatelessWidget {
         child:
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
-            Expanded(child: Text(code, style: Wz198x.label)),
+            Expanded(child: Text(wzCopy(context, code), style: Wz198x.label)),
             if (icon != null)
               Wz198xGlyph(icon: icon!, color: Wz198x.oxide, size: 19),
           ]),
           const SizedBox(height: 7),
-          Text(title,
+          Text(wzCopy(context, title),
               style: const TextStyle(
                   color: Wz198x.ink,
                   fontSize: 27,
@@ -453,7 +523,7 @@ class Wz198xModule extends StatelessWidget {
                   fontWeight: FontWeight.w800,
                   height: 1.12)),
           const SizedBox(height: 5),
-          Text(subtitle,
+          Text(wzCopy(context, subtitle),
               style: const TextStyle(
                   color: Wz198x.muted, fontSize: 12, height: 1.35)),
           if (datum != null) ...[
@@ -477,7 +547,7 @@ class Wz198xEmptyReadout extends StatelessWidget {
         padding: const EdgeInsets.all(14),
         decoration: Wz198x.screen(),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('STATUS / STANDBY', style: Wz198x.display),
+          Text(wzCopy(context, 'STATUS / STANDBY'), style: Wz198x.display),
           const SizedBox(height: 8),
           Text(message,
               style: const TextStyle(
@@ -489,9 +559,9 @@ class Wz198xEmptyReadout extends StatelessWidget {
 /// Short, deliberate travel; system reduced motion takes precedence.
 class Wz198xMotion {
   const Wz198xMotion._();
-  static const keyTravel = Duration(milliseconds: 72);
-  static const keyRelease = Duration(milliseconds: 125);
-  static const pageEntry = Duration(milliseconds: 210);
+  static const keyTravel = Duration(milliseconds: 70);
+  static const keyRelease = Duration(milliseconds: 110);
+  static const pageEntry = Duration(milliseconds: 150);
   static const reelTracking = Duration(milliseconds: 170);
   static bool reduced(BuildContext context) {
     final media = MediaQuery.maybeOf(context);
@@ -540,6 +610,7 @@ class _Wz198xMechanicalKeyState extends State<Wz198xMechanicalKey> {
   Widget build(BuildContext context) {
     final enabled = widget.onPressed != null;
     final dark = widget.selected || widget.primary;
+    final graphite = Wz198x.night(context);
     final reduced = Wz198xMotion.reduced(context);
     final sunk = enabled && _pressed;
     final control = Semantics(
@@ -551,7 +622,7 @@ class _Wz198xMechanicalKeyState extends State<Wz198xMechanicalKey> {
         type: MaterialType.transparency,
         child: InkWell(
           borderRadius: BorderRadius.circular(5),
-          enableFeedback: !widget.haptic,
+          enableFeedback: false,
           onHighlightChanged: enabled ? _press : null,
           onFocusChange: (value) {
             if (mounted && _focused != value) setState(() => _focused = value);
@@ -575,11 +646,15 @@ class _Wz198xMechanicalKeyState extends State<Wz198xMechanicalKey> {
             decoration: BoxDecoration(
               color: dark
                   ? (sunk ? Wz198x.glass : Wz198x.graphite)
-                  : (sunk ? Wz198x.metal : Wz198x.face),
+                  : graphite
+                    ? (sunk ? Wz198x.nightFace : Wz198x.nightControl)
+                    : (sunk ? Wz198x.metal : Wz198x.face),
               borderRadius: BorderRadius.circular(5),
               border: Border.all(
                   color:
-                      _focused || widget.selected ? Wz198x.oxide : Wz198x.rule,
+                      _focused || widget.selected
+                        ? (graphite ? Wz198x.amber : Wz198x.oxide)
+                        : (graphite ? Wz198x.nightRule : Wz198x.rule),
                   width: _focused ? 2 : 1),
               boxShadow: sunk
                   ? const []
@@ -587,14 +662,17 @@ class _Wz198xMechanicalKeyState extends State<Wz198xMechanicalKey> {
                       BoxShadow(color: Color(0x39000000), offset: Offset(0, 2)),
                     ],
             ),
-            child: widget.child,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+              child: widget.label == null ? widget.child : ExcludeSemantics(child: widget.child),
+            ),
           ),
         ),
       ),
     );
     return widget.label == null
         ? control
-        : Tooltip(message: widget.label!, child: control);
+        : Tooltip(message: widget.label!, excludeFromSemantics: true, child: control);
   }
 }
 
@@ -709,14 +787,14 @@ class Wz198xTransportClock extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: Wz198x.screen(),
         child:
-            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+            Row(textDirection: TextDirection.ltr, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           Expanded(
               child: _readout(
-                  'ELAPSED', format(math.max(0, positionMs)), TextAlign.start)),
+                  wzCopy(context, 'ELAPSED'), format(math.max(0, positionMs)), TextAlign.start)),
           const SizedBox(width: 12),
           Expanded(
               child: _readout(
-                  'DURATION',
+                  wzCopy(context, 'DURATION'),
                   format(durationMs != null && durationMs! > 0
                       ? durationMs
                       : null),
@@ -730,7 +808,7 @@ class Wz198xTransportClock extends StatelessWidget {
           children: [
             Text(label,
                 style: Wz198x.display.copyWith(fontSize: 9), textAlign: align),
-            Text(value,
+            Text(value, textDirection: TextDirection.ltr,
                 style: Wz198x.display.copyWith(fontSize: 19, letterSpacing: .5),
                 textAlign: align),
           ]);
@@ -778,12 +856,6 @@ class _Wz198xPageMotionState extends State<Wz198xPageMotion>
   Widget build(BuildContext context) => FadeTransition(
         opacity: Tween<double>(begin: .65, end: 1)
             .animate(_controller.drive(CurveTween(curve: Curves.easeOutCubic))),
-        child: SlideTransition(
-          position: Tween<Offset>(
-                  begin: const Offset(0, .012), end: Offset.zero)
-              .animate(
-                  _controller.drive(CurveTween(curve: Curves.easeOutCubic))),
-          child: widget.child,
-        ),
+        child: widget.child,
       );
 }
