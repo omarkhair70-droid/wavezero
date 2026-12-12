@@ -33,7 +33,7 @@ class _WzCrossfadeControlsState extends State<WzCrossfadeControls> {
       final result = await _channel.invokeMapMethod<Object?, Object?>('crossfadeStatus');
       if (!mounted) return;
       setState(() {
-        _available = result?['durationMs'] is num;
+        _available = _validDuration(result);
         _durationMs = _readDuration(result);
         _status = _available ? _statusText(result) : 'Native crossfade status is unavailable.';
         _busy = false;
@@ -71,8 +71,8 @@ class _WzCrossfadeControlsState extends State<WzCrossfadeControls> {
       );
       if (!mounted) return;
       setState(() {
-        _durationMs = result?['durationMs'] is num ? _readDuration(result) : previous;
-        _status = result?['durationMs'] is num ? _statusText(result) : 'Native crossfade change was not confirmed.';
+        _durationMs = _validDuration(result) ? _readDuration(result) : previous;
+        _status = _validDuration(result) ? _statusText(result) : 'Native crossfade change was not confirmed.';
       });
     } on MissingPluginException {
       if (mounted) {
@@ -93,9 +93,14 @@ class _WzCrossfadeControlsState extends State<WzCrossfadeControls> {
     }
   }
 
+  bool _validDuration(Map<Object?, Object?>? result) {
+    final raw = result?['durationMs'];
+    return raw is num && raw.isFinite && _durationsMs.contains(raw);
+  }
+
   int _readDuration(Map<Object?, Object?>? result) {
     final raw = result?['durationMs'];
-    final duration = raw is num ? raw.toInt() : 0;
+    final duration = raw is num && raw.isFinite ? raw.toInt() : 0;
     return _durationsMs.contains(duration) ? duration : 0;
   }
 
@@ -134,7 +139,7 @@ class _WzCrossfadeControlsState extends State<WzCrossfadeControls> {
                 .toList(growable: false),
           ),
           const SizedBox(height: WzSpacing.xs),
-          Text(_status, maxLines: 2, overflow: TextOverflow.ellipsis, style: WzText.caption),
+          Text(wzCopy(context, _status), style: WzText.caption),
         ],
       );
 }

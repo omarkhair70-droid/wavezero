@@ -530,12 +530,12 @@ class _WzLoudnessNormalizationTileState extends State<WzLoudnessNormalizationTil
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _audioSwitch(context,
-            title: const Text('Loudness normalization'),
+            title: Text(wzCopy(context, 'Loudness normalization')),
             subtitle: Text(wzCopy(context, 'Uses ReplayGain tags when tracks provide them. Untagged music stays at its original level.')),
             value: _enabled,
             onChanged: _busy || !_available ? null : (value) => unawaited(_setEnabled(value)),
           ),
-          Text(_message, maxLines: 2, overflow: TextOverflow.ellipsis, style: WzText.caption),
+          Text(wzCopy(context, _message), style: WzText.caption),
         ],
       );
 }
@@ -572,8 +572,8 @@ class _WzChannelAudioControlsState extends State<WzChannelAudioControls> {
       if (!mounted) return;
       final rawBalance = result?['balance'];
       setState(() {
-        _available = rawBalance is num && result?['mono'] is bool;
-        _balance = rawBalance is num ? rawBalance.toDouble().clamp(-1.0, 1.0).toDouble() : 0;
+        _available = rawBalance is num && rawBalance.isFinite && result?['mono'] is bool;
+        _balance = rawBalance is num && rawBalance.isFinite ? rawBalance.toDouble().clamp(-1.0, 1.0).toDouble() : 0;
         _confirmedBalance = _balance;
         _mono = result?['mono'] == true;
         _status = _available ? _processorStatus(result) : 'Native channel status is unavailable.';
@@ -597,7 +597,7 @@ class _WzChannelAudioControlsState extends State<WzChannelAudioControls> {
   }
 
   Future<void> _persistBalance(double value) async {
-    if (_balanceBusy || !_available) return;
+    if (_balanceBusy || _monoBusy || !_available) return;
     setState(() => _balanceBusy = true);
     try {
       final result = await _channel.invokeMapMethod<Object?, Object?>(
@@ -607,9 +607,9 @@ class _WzChannelAudioControlsState extends State<WzChannelAudioControls> {
       if (!mounted) return;
       final rawBalance = result?['balance'];
       setState(() {
-        if (rawBalance is num) _confirmedBalance = rawBalance.toDouble().clamp(-1.0, 1.0).toDouble();
+        if (rawBalance is num && rawBalance.isFinite) _confirmedBalance = rawBalance.toDouble().clamp(-1.0, 1.0).toDouble();
         _balance = _confirmedBalance;
-        _status = rawBalance is num ? _processorStatus(result) : 'Native balance was not confirmed.';
+        _status = rawBalance is num && rawBalance.isFinite ? _processorStatus(result) : 'Native balance was not confirmed.';
       });
     } on MissingPluginException {
       if (mounted) setState(() { _balance = _confirmedBalance; _status = 'Native channel controls are unavailable on this build.'; });
@@ -621,7 +621,7 @@ class _WzChannelAudioControlsState extends State<WzChannelAudioControls> {
   }
 
   Future<void> _setMono(bool enabled) async {
-    if (_monoBusy) return;
+    if (_monoBusy || _balanceBusy || !_available) return;
     setState(() {
       _mono = enabled;
       _monoBusy = true;
@@ -659,10 +659,10 @@ class _WzChannelAudioControlsState extends State<WzChannelAudioControls> {
     return 'Saved. It will apply when playback uses a supported stereo PCM path.';
   }
 
-  String get _balanceLabel {
-    if (_balance.abs() < 0.025) return 'Center';
+  String _balanceLabel(BuildContext context) {
+    if (_balance.abs() < 0.025) return wzCopy(context, 'Center');
     final percent = (_balance.abs() * 100).round();
-    return _balance < 0 ? 'Left $percent%' : 'Right $percent%';
+    return '${wzCopy(context, _balance < 0 ? 'Left' : 'Right')} $percent%';
   }
 
   @override
@@ -678,7 +678,7 @@ class _WzChannelAudioControlsState extends State<WzChannelAudioControls> {
             children: [
               const Icon(Icons.surround_sound, size: 20),
               const SizedBox(width: WzSpacing.xs),
-              Expanded(child: Text('${wzCopy(context, 'Balance')} · ${wzCopy(context, _balanceLabel)}', style: WzText.body)),
+              Expanded(child: Text('${wzCopy(context, 'Balance')} · ${_balanceLabel(context)}', style: WzText.body)),
             ],
           ),
           Semantics(label: wzCopy(context, 'Balance'), child: Directionality(
@@ -688,9 +688,9 @@ class _WzChannelAudioControlsState extends State<WzChannelAudioControls> {
             max: 1,
             divisions: 40,
             value: _balance,
-            label: _balanceLabel,
-            onChanged: _loading || !_available || _balanceBusy ? null : _onBalanceChanged,
-            onChangeEnd: _loading || !_available || _balanceBusy ? null : (value) => unawaited(_persistBalance(value)),
+            label: _balanceLabel(context),
+            onChanged: _loading || !_available || _balanceBusy || _monoBusy ? null : _onBalanceChanged,
+            onChangeEnd: _loading || !_available || _balanceBusy || _monoBusy ? null : (value) => unawaited(_persistBalance(value)),
           ))),
           Row(
             textDirection: TextDirection.ltr,
@@ -702,12 +702,12 @@ class _WzChannelAudioControlsState extends State<WzChannelAudioControls> {
             ],
           ),
           _audioSwitch(context,
-            title: const Text('Mono output'),
+            title: Text(wzCopy(context, 'Mono output')),
             subtitle: Text(wzCopy(context, 'Mixes left and right together, then sends the same signal to both stereo channels.')),
             value: _mono,
-            onChanged: _loading || !_available || _monoBusy ? null : (value) => unawaited(_setMono(value)),
+            onChanged: _loading || !_available || _monoBusy || _balanceBusy ? null : (value) => unawaited(_setMono(value)),
           ),
-          Text(_status, maxLines: 2, overflow: TextOverflow.ellipsis, style: WzText.caption),
+          Text(wzCopy(context, _status), style: WzText.caption),
         ],
       );
 }
